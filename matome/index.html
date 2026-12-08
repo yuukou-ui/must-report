@@ -54,13 +54,7 @@
   .drv-row{ display:flex; gap:8px; align-items:stretch; margin-bottom:8px; }
   .drv select{ padding:11px 10px; font-size:15px; border:1.5px solid var(--line); border-radius:10px;
     background:#fff; color:var(--ink); font-family:inherit; }
-  .drv-row #drvMonth{ flex:none; }
   .drv-row #drvClient{ flex:1; min-width:0; }
-  .drv-seg{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
-  .drv-seg button{ padding:9px 6px; font-size:14px; font-weight:700; border:1.5px solid var(--navy2); border-radius:10px;
-    background:#fff; color:var(--navy); cursor:pointer; line-height:1.35; }
-  .drv-seg button small{ display:block; font-size:11px; font-weight:400; opacity:.85; }
-  .drv-seg button.active{ background:var(--navy); color:#fff; border-color:var(--navy); }
   .drv-go{ display:block; width:100%; margin-bottom:10px; padding:13px; font-size:16px; font-weight:800; border:none; border-radius:10px; cursor:pointer;
     color:#fff; background:linear-gradient(135deg,var(--orange) 0%,var(--orange2) 100%); }
   .drv-go:disabled{ opacity:.5; cursor:default; }
@@ -124,6 +118,22 @@
   .per-btns button small{ display:block; font-size:11.5px; font-weight:400; opacity:.85; }
   .per-btns button.active{ background:var(--navy); color:#fff; border-color:var(--navy); }
   .rd-note{ margin:10px 2px 0; font-size:12.5px; color:var(--muted); line-height:1.7; }
+  /* 月ごとの状態（2026-12-08）。月が変わってから先月分を作る・遅れて届いた分に気づけるよう、開いた時点で出す。
+     見た目は取引先ごとのPDFの箱（.cg）と注意（.cg-warn）に合わせ、新しい色は足さない */
+  #board:not(:empty){ margin-bottom:12px; }
+  .bd-row{ border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-top:8px; background:#fff; }
+  .bd-row:first-child{ margin-top:0; }
+  .bd-head{ display:flex; align-items:center; gap:4px 14px; flex-wrap:wrap; }
+  .bd-month{ flex:1; min-width:90px; font-weight:800; color:var(--navy); font-size:14.5px; }
+  .bd-tag{ flex:none; font-size:12.5px; font-weight:700; color:var(--navy2); }
+  .bd-tag.yet{ color:var(--muted); }
+  .bd-foot{ display:flex; align-items:center; gap:10px; margin-top:8px; flex-wrap:wrap; }
+  .bd-late, .bd-start{ padding:9px 14px; border:none; border-radius:9px; cursor:pointer; color:#fff; font-weight:800; font-size:13px;
+    background:linear-gradient(135deg,var(--orange) 0%,var(--orange2) 100%); }
+  .bd-late:disabled, .bd-start:disabled{ opacity:.45; cursor:default; }
+  .bd-check{ display:block; width:100%; margin:0 0 12px; }
+  .cg-warn.add-bar{ display:flex; align-items:center; gap:10px; margin:0; }
+  .add-bar span{ flex:1; min-width:0; }
 
   .btn-merge{ width:100%; padding:16px; font-size:16px; font-weight:800; border:none; border-radius:12px;
     cursor:pointer; color:#fff; background:linear-gradient(135deg,var(--orange) 0%,var(--orange2) 100%); }
@@ -285,19 +295,31 @@
 
 <div class="wrap">
 
+  <!-- 2026-12-08 カードの順番を入れかえた：先に「何月の・どの提出か」を決め（選ぶ場所はここ1か所だけ）、そのあとPDFを入れる -->
   <div class="card">
-    <h2><span class="num">1</span>報告書PDFを入れる</h2>
+    <h2><span class="num">1</span>今回の提出<span class="auto-tag" id="roundAuto"></span></h2>
+    <div id="board"></div>
+    <button class="cg-save bd-check" id="bdCheck" onclick="checkDrive()" style="display:none">☁ 届いた報告書を確かめる</button>
+    <div class="per-month">
+      <select id="f_month" onchange="onMonthChange()"></select>
+      <span class="pm-note">の報告書</span>
+    </div>
+    <div class="per-btns" id="roundBtns">
+      <button data-r="h1" onclick="setRound('h1')">前半の提出<small id="rbH1">「前半分」を作る</small></button>
+      <button data-r="h2" onclick="setRound('h2')">後半・月末の提出<small id="rbH2">「後半分」「月分」「月1回」を作る</small></button>
+    </div>
+    <div class="cg-warn miss add-bar" id="addBar" style="display:none"><span id="addBarMsg"></span><button class="cg-save" onclick="resetAll()">やめる</button></div>
+    <p class="rd-note" id="roundNote"></p>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>報告書PDFを入れる</h2>
     <div class="drv" id="drv" style="display:none">
       <p class="drv-head">☁ 会社のGoogleドライブから</p>
       <button class="drv-pick" id="drvSetup" onclick="pickSrcDir()">📁 ドライブの「清掃報告書」フォルダを選ぶ</button>
       <div id="drvMain">
         <div class="drv-row">
-          <select id="drvMonth" onchange="drvYM=this.value"></select>
           <select id="drvClient"></select>
-        </div>
-        <div class="drv-seg" id="drvSeg">
-          <button data-h="h1" onclick="setDrvHalf('h1')">前半の提出<small>前半分</small></button>
-          <button data-h="h2" onclick="setDrvHalf('h2')">後半・月末の提出<small>後半分・月分・月1回</small></button>
         </div>
         <button class="drv-go" id="drvGo" onclick="loadFromDrive()">☁ 読み込む</button>
         <div class="drv-dir"><span id="drvDir"></span><button onclick="pickSrcDir()">フォルダを変える</button></div>
@@ -315,19 +337,6 @@
     <p class="empty-note" id="emptyNote">まだPDFが選ばれていません。</p>
     <div class="status" id="status"></div>
     <button class="btn-reset" id="btnReset" onclick="resetAll()" style="display:none">🔄 最初からやり直す（取り込んだPDFを全部消す）</button>
-  </div>
-
-  <div class="card">
-    <h2><span class="num">2</span>今回の提出<span class="auto-tag" id="roundAuto"></span></h2>
-    <div class="per-month">
-      <select id="f_month" onchange="onMonthChange()"></select>
-      <span class="pm-note">の報告書</span>
-    </div>
-    <div class="per-btns" id="roundBtns">
-      <button data-r="h1" onclick="setRound('h1')">前半の提出<small id="rbH1">「前半分」を作る</small></button>
-      <button data-r="h2" onclick="setRound('h2')">後半・月末の提出<small id="rbH2">「後半分」「月分」「月1回」を作る</small></button>
-    </div>
-    <p class="rd-note" id="roundNote"></p>
   </div>
 
   <div class="card">
@@ -429,6 +438,17 @@
     </div>
     <button class="m-confirm" id="mConfirm" onclick="confirmModal()" disabled>取り込む</button>
     <button class="m-skip" id="mSkip" onclick="resolvePick(null)">取り込まない（除外）</button>
+  </div>
+</div>
+
+<!-- 前より小さいPDFで上書きしそうな時の確認（2026-12-08）。一覧から外して保存し直すと、黙って小さいPDFに置き換わっていたため -->
+<div class="modal-bg" id="owBg">
+  <div class="modal">
+    <h3>前より小さいPDFです</h3>
+    <p class="m-prop" id="owName"></p>
+    <p class="m-msg" id="owPages"></p>
+    <button class="m-confirm" id="owNo" onclick="answerOverwrite(false)">上書きしない</button>
+    <button class="m-skip" id="owYes" onclick="answerOverwrite(true)">上書きする</button>
   </div>
 </div>
 
@@ -663,6 +683,17 @@
     return { ...fromName(name), created };
   }
   function fmtDate(d){ return d ? `${+d.slice(4,6)}/${+d.slice(6,8)}` : '日付不明'; }
+  function fmtMD(t){ const d=new Date(t); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()}`; }   // 保存した時刻 → 「12/1」
+  /* ドライブの名前「物件名_20261101.pdf」（LINE 由来の「清掃報告書_物件名_20261101(1).pdf」も）から物件名と清掃日を取る。
+     ドライブの報告書は中身を読まずに数えるので、名前だけで取引先を引く（2026-12-08）。fromName は今のまま使う */
+  function nameToProp(name){
+    let b = String(name||'').replace(/\.pdf$/i,'').replace(/\s*[(（]\d+[)）]\s*$/,'');
+    let date = '';
+    const dm = b.match(/_(\d{8})$/);
+    if(dm){ date = dm[1]; b = b.slice(0, -9); }
+    b = b.replace(/^清掃報告書_/,'');
+    return { prop:b, date };
+  }
   // PDFは先頭（決まりでは1024バイト以内）に「%PDF-」がある
   function looksLikePdf(buf){
     const a = new Uint8Array(buf, 0, Math.min(1024, buf.byteLength));
@@ -761,13 +792,21 @@
   /* 最初からやり直す。取り込んだPDFと画面の状態だけを消し、
      取引先・頻度・別名・まとめ方の登録（育てた資産）は残す */
   function resetAll(){
-    if(items.length && !confirm('取り込んだPDF '+items.length+'件を全部消して、最初からやり直しますか？\n（取引先・物件の登録は消えません）')) return;
-    items=[]; curSort='date'; savedSig={}; openGroups.clear(); openSkip.clear(); forceIn.clear(); undoList=[];
-    document.getElementById('pdfInput').value='';
+    if(!clearItems()) return;
     roundTouched=false; monthTouched=false;
     initMonthSelect();
     renderAll();
     setStatus('',''); setStatus('','','saveStatus');
+  }
+  /* 確認つきで、取り込んだPDFと追加分の状態を消す（2026-12-08 resetAll から分けた）。
+     「追加の○件を取り込む」「全部入れて作り直す」も、前に取り込んだPDFが混ざらないよう同じ確認で消してから読む。
+     やめた時は false */
+  function clearItems(){
+    if(items.length && !confirm('取り込んだPDF '+items.length+'件を全部消して、最初からやり直しますか？\n（取引先・物件の登録は消えません）')) return false;
+    items=[]; curSort='date'; savedSig={}; openGroups.clear(); openSkip.clear(); forceIn.clear(); undoList=[];
+    document.getElementById('pdfInput').value='';
+    addMode=false; addNo={};                         // 追加の番号は、取り込み直したら決め直す
+    return true;
   }
   function sortBy(mode){ curSort = mode; applySort(); renderGroups(); }
   function applySort(){
@@ -778,7 +817,8 @@
     }
   }
 
-  function renderAll(){ autoRound(); renderRound(); renderGroups(); renderMgmt(); renderLoad(); renderUndo(); renderDrive(); }
+  // renderBoard は最後に読んだドライブの結果で描くだけ（ここではドライブを読まない。読み直すのは refreshBoard）
+  function renderAll(){ autoRound(); renderRound(); renderGroups(); renderMgmt(); renderLoad(); renderUndo(); renderDrive(); renderBoard(); }
   function renderLoad(){
     const n = items.length;
     document.getElementById('btnReset').style.display = n ? 'block' : 'none';
@@ -803,18 +843,55 @@
   const LS_RDONE = 'must_round_done';                  // { 'YYYYMM': { h1:時刻, h2:時刻 } } その月の前半／後半の提出で保存した
   let h1Sent = (()=>{ try{ return JSON.parse(localStorage.getItem(LS_H1)) || {}; }catch(e){ return {}; } })();
   let roundDone = (()=>{ try{ return JSON.parse(localStorage.getItem(LS_RDONE)) || {}; }catch(e){ return {}; } })();
+  /* まとめPDFに入れた報告書・取引先ごとの保存・保存したまとめPDF（2026-12-08 追加）
+     { 'YYYYMM': { files:{ 名前:{s,t,c,r} }, cl:{ 取引先:{h1,h2} }, out:{ まとめPDFの名前:{p,n,t} } } }
+     保存のあとにドライブへ届いた報告書（遅れた分）を、中身を読まずに名前と大きさで見分けるため */
+  const LS_LOG = 'must_sent_log';
+  let sentLog = (()=>{ try{ return JSON.parse(localStorage.getItem(LS_LOG)) || {}; }catch(e){ return {}; } })();
+  /* 記録を始める前の月の区切り { 'YYYYMM': 時刻 }。この時刻より前に届いた報告書は全部まとめPDFに入れたものとみなす。
+     この版を初めて開いた時に1回だけ、後半の提出を保存した時刻から作る（空でも作っておき、あとからは書き換えない） */
+  const LS_CUT = 'must_legacy_cut';
+  let legacyCut = (()=>{
+    let raw = null;
+    try{ raw = localStorage.getItem(LS_CUT); }catch(e){}
+    if(raw!==null){ try{ return JSON.parse(raw) || {}; }catch(e){ return {}; } }
+    const m = {};
+    Object.keys(roundDone).forEach(ym=>{ if(roundDone[ym] && roundDone[ym].h2) m[ym] = roundDone[ym].h2; });
+    persist(LS_CUT, m);
+    return m;
+  })();
+  let addMode = false;                                 // 遅れて届いた分で「○月の追加分」を作っている間
+  let addNo = {};                                      // 追加分の番号（g.key → 1,2,3…）。保存した直後に「追加2」へずれないよう、取り込んだ1回分のあいだ覚えておく
   // 物件名をあとで直しても見つかるよう、PDFに書かれていた名前でも覚える
   const sentKeys = it => [...new Set([it.prop+'|'+it.date, (it.raw||it.prop)+'|'+it.date])];
+  // ドライブでの名前の形（物件名_清掃日.pdf）でも覚える。LINE から入れて名前が変わった報告書も、ドライブの分と突き合わせられるように
+  const fileKeys = it => [...new Set([it.name].concat(hasDate(it) ? [`${it.raw||it.prop}_${it.date}.pdf`] : []))];
   function shiftYM(ym, d){ let y=+ym.slice(0,4), m=+ym.slice(4)+d; while(m<1){ m+=12; y--; } while(m>12){ m-=12; y++; } return y+String(m).padStart(2,'0'); }
-  function recordSaved(g){
-    const ym = targetYM;
-    (roundDone[ym] = roundDone[ym] || {})[roundHalf] = Date.now();
-    if((g.style==='half' || g.part==='h') && roundHalf==='h1'){   // 作り直したら、最後に保存した中身で覚え直す
-      (h1Sent[ym] = h1Sent[ym] || {})[g.client] = [...new Set(g.inc.filter(i=>hasDate(items[i])).flatMap(i=>sentKeys(items[i])))];
+  function recordSaved(g, res={}){
+    const ym = targetYM, now = Date.now();
+    const log = sentLog[ym] = sentLog[ym] || {};
+    const files = log.files = log.files || {}, cl = log.cl = log.cl || {}, out = log.out = log.out || {};
+    const put = (i, r, onlyNew)=>{
+      const it = items[i]; if(!it) return;
+      const rec = { s:it.bytes.byteLength, t:now, c:g.client, r };
+      fileKeys(it).forEach(k=>{ if(!onlyNew || !files[k]) files[k] = rec; });
+    };
+    if(addMode){                                       // 追加分は「入れた」印と保存したPDFだけ。前半／後半の記録は変えない
+      g.inc.forEach(i=>put(i, 'add'));
+    }else{
+      (roundDone[ym] = roundDone[ym] || {})[roundHalf] = now;
+      if((g.style==='half' || g.part==='h') && roundHalf==='h1'){   // 作り直したら、最後に保存した中身で覚え直す
+        (h1Sent[ym] = h1Sent[ym] || {})[g.client] = [...new Set(g.inc.filter(i=>hasDate(items[i])).flatMap(i=>sentKeys(items[i])))];
+      }
+      (cl[g.client] = cl[g.client] || {})[roundHalf] = now;
+      g.inc.forEach(i=>put(i, roundHalf));
+      // 前半分で送った分も印を付ける（記録を始める前に前半分を作った月で、前半分の報告書が「遅れた分」に見えないように）
+      if(roundHalf==='h2') g.otherHalf.forEach(i=>put(i, 'h1', true));
     }
+    out[g.fileName] = { p:res.pages||0, n:g.inc.length, t:now };
     const cut = shiftYM(thisYM(), -6);                 // 半年より前の記録は消す
-    [h1Sent, roundDone].forEach(o=>Object.keys(o).forEach(k=>{ if(k<cut) delete o[k]; }));
-    persist(LS_H1, h1Sent); persist(LS_RDONE, roundDone);
+    [h1Sent, roundDone, sentLog, legacyCut].forEach(o=>Object.keys(o).forEach(k=>{ if(k<cut) delete o[k]; }));
+    persist(LS_H1, h1Sent); persist(LS_RDONE, roundDone); persist(LS_LOG, sentLog); persist(LS_CUT, legacyCut);
   }
   /* 前半分・後半分に分ける取引先の、その月の報告書を前半分と後半分に分ける（items の番号） */
   function splitHalves(c){
@@ -837,17 +914,47 @@
     const c={}; arr.forEach(v=>{ c[v]=(c[v]||0)+1; });
     return Object.keys(c).sort((a,b)=>c[b]-c[a] || a.localeCompare(b))[0];
   }
+  // 月の表示（2026-12-08）。今年でない月は年を付ける（1月に12月分を作る時に年を取り違えないように）
+  function ymLabel(ym){
+    const y = +String(ym).slice(0,4), m = +String(ym).slice(4,6);
+    return (y===new Date().getFullYear() ? '' : y+'年')+m+'月';
+  }
+  /* 最初に選んでおく月と提出（2026-12-08 ドライブの箱から移した）。保存の記録を優先し、無ければ今日の日付で見当をつける
+     今月の前半分は作った → 今月の後半 ／ 16日以降か先月の後半が済み → 今月の前半 ／ それ以外（月の初め）→ 先月の後半 */
+  let startYM = '', startHalf = 'h1';
+  function pickStartRound(){
+    const t=new Date(), cur=thisYM(), prev=shiftYM(cur,-1);
+    const prevDone = !!((roundDone[prev]||{}).h2 || legacyCut[prev] ||
+      Object.values((sentLog[prev]||{}).cl||{}).some(v=>v && v.h2));
+    if((roundDone[cur]||{}).h1){ startYM=cur; startHalf='h2'; }
+    else if(t.getDate()>=16 || prevDone){ startYM=cur; startHalf='h1'; }
+    else { startYM=prev; startHalf='h2'; }
+    targetYM = startYM; roundHalf = startHalf;
+  }
   function initMonthSelect(){
+    pickStartRound();
+    renderMonthSelect();
+  }
+  // 月の並び：今月から12か月前まで＋取り込んだPDFの清掃日にある月。値は YYYYMM（年まで持つ）
+  let _monthOpts = '';
+  function renderMonthSelect(){
     const s=document.getElementById('f_month');
-    s.innerHTML = Array.from({length:12},(_,i)=>`<option value="${i+1}">${i+1}月</option>`).join('');
-    targetYM = thisYM(); s.value = String(+targetYM.slice(4,6));
+    const yms=new Set();
+    let ym=thisYM();
+    for(let i=0;i<=12;i++){ yms.add(ym); ym=shiftYM(ym,-1); }
+    items.forEach(it=>{ if(hasDate(it)) yms.add(it.date.slice(0,6)); });
+    if(targetYM) yms.add(targetYM);
+    const html=[...yms].sort().reverse().map(v=>`<option value="${v}">${ymLabel(v)}</option>`).join('');
+    if(html!==_monthOpts){ s.innerHTML=html; _monthOpts=html; }   // 並びが変わった時だけ作り直す
+    s.value=targetYM;
   }
   function autoRound(){
+    if(addMode) return;                              // 追加分の間は、月も提出も変えない
     const ds = items.filter(hasDate).map(it=>it.date);
-    if(!monthTouched){                               // 清掃日でいちばん多い月
-      targetYM = ds.length ? mostCommon(ds.map(d=>d.slice(0,6))) : thisYM();
-      document.getElementById('f_month').value = String(+targetYM.slice(4,6));
+    if(!monthTouched){                               // 清掃日でいちばん多い月（年は清掃日から決まる）。PDFが無ければ最初の見当のまま
+      targetYM = ds.length ? mostCommon(ds.map(d=>d.slice(0,6))) : (startYM || thisYM());
     }
+    if(!roundTouched && !items.length){ roundHalf = startHalf; return; }
     if(!roundTouched){
       // その月の前半分をもう保存していれば後半の提出。まだなら、月2回の物件の過半数で2回目が届いていれば後半の提出
       const days = {};
@@ -862,21 +969,26 @@
       roundHalf = (roundDone[targetYM]||{}).h1 ? 'h2' : ps.length ? (two*2>ps.length ? 'h2' : 'h1') : (other ? 'h2' : 'h1');
     }
   }
+  // 月の値は年まで持つ（YYYYMM）ので、年を当てるしかけは要らない（2026-12-08）。選び直したら追加分はやめる
   function onMonthChange(){
     monthTouched = true;
-    const m = String(document.getElementById('f_month').value).padStart(2,'0');
-    // 選んだ月の報告書があればその年、無ければ今年として扱う（12月→1月をまたぐときのため）
-    const ys = items.filter(it=>hasDate(it) && it.date.slice(4,6)===m).map(it=>it.date.slice(0,4));
-    targetYM = (ys.length ? mostCommon(ys) : String(new Date().getFullYear())) + m;
+    targetYM = String(document.getElementById('f_month').value);
+    addMode = false; addNo = {};
     renderAll();
   }
-  function setRound(h){ roundHalf = h; roundTouched = true; renderAll(); }
+  function setRound(h){ roundHalf = h; roundTouched = true; addMode = false; addNo = {}; renderAll(); }
   function renderRound(){
     const m = +targetYM.slice(4,6);
+    renderMonthSelect();
+    // 追加分の間は、前半／後半のボタンの代わりに帯を出す
+    document.getElementById('roundBtns').style.display = addMode ? 'none' : '';
+    document.getElementById('roundNote').style.display = addMode ? 'none' : '';
+    document.getElementById('addBar').style.display = addMode ? '' : 'none';
+    document.getElementById('addBarMsg').textContent = addMode ? `📬 ${ymLabel(targetYM)}の追加分を作っています` : '';
     document.querySelectorAll('#roundBtns button').forEach(b=>b.classList.toggle('active', b.dataset.r===roundHalf));
     document.getElementById('rbH1').textContent = `「${m}月前半分」を作る`;
     document.getElementById('rbH2').textContent = `「${m}月後半分」「${m}月分」「${m}月_月1回」を作る`;
-    document.getElementById('roundAuto').textContent = (items.length && !roundTouched) ? '（清掃日から自動で選びました）' : '';
+    document.getElementById('roundAuto').textContent = (items.length && !roundTouched && !addMode) ? '（清掃日から自動で選びました）' : '';
     document.getElementById('roundNote').textContent = roundHalf==='h1'
       ? `「${m}月前半分」を、月2回の物件の${m}月1回目の報告書で作ります。月1回の物件と「${m}月_月1回」「${m}月分」は、後半の提出でまとめて作ります。`
       : `「${m}月前半分」で送らなかった${m}月の報告書で「${m}月後半分」を、月1回の物件で「${m}月_月1回」を、${m}月の全部の報告書で「${m}月分」を作ります。ひと月分の報告書をまとめて入れてください。`;
@@ -909,7 +1021,8 @@
     const inPart = it => !part || (part==='m') === (lookupFreq(it.prop)==='1');
     const halfLike = style==='half' || part==='h';                       // 前半分／後半分に分ける
     const g = { client:c, style, part, key:c+(part?'|'+part:''), inc:[], otherMonth:[], otherHalf:[] };   // inc 等は items の番号
-    const sp = halfLike ? splitHalves(c) : null;
+    // 追加分の間は前半／後半に分けず、その月の取り込んである報告書を全部入れる（2026-12-08）
+    const sp = (halfLike && !addMode) ? splitHalves(c) : null;
     const here = sp ? new Set(roundHalf==='h1' ? sp.h1 : sp.h2) : null;
     items.forEach((it,i)=>{
       if(it.client!==c || !inPart(it)) return;
@@ -922,13 +1035,23 @@
     g.guessed = !!sp && roundHalf==='h2' && !sp.byRecord;                 // 前半分の記録が無く、1回目を前半分とみなした
     g.later = !!style && !halfLike && roundHalf==='h1';                  // 月1回・ひと月分は後半の提出で作る
     g.label = halfLike ? `${m}月${roundHalf==='h1'?'前半分':'後半分'}` : part==='m' ? `${m}月_月1回` : `${m}月分`;
+    if(addMode){
+      // いつもの後半の提出の名前に「_追加」を足す。2回目からは、保存した記録（out）に無い最初の番号（_追加2、_追加3…）
+      const out = (sentLog[targetYM]||{}).out || {};
+      const nameOf = n => ['清掃報告書', g.label+'_追加'+(n>1?n:''), `【${safeName(c)}】`].join('_')+'.pdf';
+      if(!addNo[g.key]){ let n=1; while(out[nameOf(n)]) n++; addNo[g.key]=n; }
+      g.label += '_追加'+(addNo[g.key]>1 ? addNo[g.key] : '');
+      // 後半分をまだ保存していない取引先は、追加分ではなく「○月の後半分を作る」から作ってもらう
+      const log = sentLog[targetYM]||{};
+      g.notClosed = legacyCut[targetYM]==null && !((log.cl||{})[c] && log.cl[c].h2);
+    }
     g.fileName = ['清掃報告書', g.label, `【${safeName(c)}】`].join('_')+'.pdf';
-    g.ready = !!style && !g.later && g.inc.length>0;
+    g.ready = !!style && !g.later && g.inc.length>0 && !g.notClosed;
     g.noDate = g.inc.filter(i=>!hasDate(items[i]));
     const byKey = {};                                                    // 同じ物件・同じ清掃日が2つ以上
     g.inc.forEach(i=>{ const it=items[i]; if(!hasDate(it)) return; const k=it.prop+'|'+it.date; (byKey[k]=byKey[k]||[]).push(i); });
     g.dups = Object.values(byKey).filter(a=>a.length>1);
-    g.missing = (style && !g.later) ? missingFor(c, style, sp, part) : [];
+    g.missing = (style && !g.later && !addMode) ? missingFor(c, style, sp, part) : [];   // 追加分では出し忘れの注意は出さない
     g.sig = g.fileName+'|'+g.inc.map(i=>items[i].id).join(',');
     return g;
   }
@@ -1011,6 +1134,12 @@
     const dupSet = new Set(g.dups.flat());
     const open = openGroups.has(g.key) || g.dups.length>0;             // 重複があるときは × を押せるよう開いておく
     let h = `<div class="cg${g.ready?' ready':''}">${head}<div class="cg-fname">📄 ${esc(g.fileName)}</div>`;
+    const prev = ((sentLog[targetYM]||{}).out||{})[g.fileName];        // 同じ名前で前に保存した記録（上書きになることが分かるように）
+    if(prev) h += `<p class="cg-note">前回 ${fmtMD(prev.t)} に保存（${prev.p}ページ・${prev.n}件）</p>`;
+    if(g.notClosed){
+      const lb = ymLabel(targetYM);
+      h += `<div class="cg-warn dup">この取引先は${lb}後半分をまだ保存していません。「${lb}の後半分を作る」から作ってください。</div>`;
+    }
     if(!g.inc.length) h += `<p class="cg-note">今回の提出に入る報告書がありません。</p>`;
     if(g.dups.length){
       h += `<div class="cg-warn dup"><div class="cw-title">⚠️ 同じ物件・同じ日の報告書が2つ以上あります</div>`+
@@ -1082,7 +1211,8 @@
   function renderAbsent(){
     const box = document.getElementById('absent');
     const loaded = new Set(items.filter(it=>!hasDate(it) || it.date.slice(0,6)===targetYM).map(it=>it.client));
-    const list = items.length ? clientList().filter(c=>!loaded.has(c) && (roundHalf==='h2' || clientStyle[c]==='half' || clientStyle[c]==='m1')) : [];
+    // 追加分の間は、まるごとの出し忘れも知らせない（遅れて届いた分だけを入れているため）
+    const list = (items.length && !addMode) ? clientList().filter(c=>!loaded.has(c) && (roundHalf==='h2' || clientStyle[c]==='half' || clientStyle[c]==='m1')) : [];
     if(!list.length){ box.style.display='none'; return; }
     box.style.display='block';
     box.innerHTML = `📋 今回の報告書が1件も入っていない取引先があります（出し忘れ？）<br>`+
@@ -1582,32 +1712,22 @@
   const DRIVE_ON = true;
   const SRC_KEY = 'srcDir';
   let srcDirHandle = null;
-  let drvYM = '', drvHalf = 'h2';
-  const pad2 = n => String(n).padStart(2,'0');
+  /* 月と前半／後半は「1 今回の提出」の1か所だけで選ぶ（2026-12-08。前はドライブの箱にも月と提出があり、2か所で食い違った）。
+     最初の見当は pickStartRound。ここでは前回選んだフォルダを呼び戻し、月ごとの状態を読み直す */
   function initDrive(){
-    // いちばんありそうな作業を最初から選んでおく（選び直せる）。保存の記録を優先し、無ければ今日の日付で見当をつける
-    const t=new Date(), cur=thisYM(), prev=shiftYM(cur,-1);
-    if((roundDone[cur]||{}).h1){ drvYM=cur; drvHalf='h2'; }                       // 今月の前半分は作った → 今月の後半
-    else if(t.getDate()>=16 || (roundDone[prev]||{}).h2){ drvYM=cur; drvHalf='h1'; }   // 先月は済んだ → 今月の前半
-    else { drvYM=prev; drvHalf='h2'; }                                             // 月の初め → 先月の後半
-    const sel=document.getElementById('drvMonth'), opts=[];
-    let yy=t.getFullYear(), mm=t.getMonth()+1;
-    for(let i=0;i<13;i++){                             // 今月から1年前まで
-      opts.push(`<option value="${yy}${pad2(mm)}">${yy===t.getFullYear()?'':yy+'年'}${mm}月</option>`);
-      mm--; if(mm<1){ mm=12; yy--; }
-    }
-    sel.innerHTML=opts.join(''); sel.value=drvYM;
     document.getElementById('drvSetup').textContent=`📁 ドライブの「${DRIVE_ROOT}」フォルダを選ぶ`;   // 検証用は「清掃報告書_検証用」
-    if(canPickDir) idbGet(SRC_KEY).then(h=>{
-      srcDirHandle=h||null;
-      if(isMonthDir(srcDirHandle) && [...sel.options].some(o=>o.value===String(monthNum(srcDirHandle.name)))){   // 月のフォルダを選んである時はその月に合わせる
-        drvYM=String(monthNum(srcDirHandle.name)); sel.value=drvYM;
-      }
-      renderDrive();
-    });
     renderDrive();
+    if(!canPickDir){ return refreshBoard(); }
+    return idbGet(SRC_KEY).then(h=>{
+      srcDirHandle=h||null;
+      // 月のフォルダを選んである時は、まだ何も触っていなければその月に合わせる
+      if(isMonthDir(srcDirHandle) && !items.length && !monthTouched && !addMode){
+        startYM = targetYM = String(monthNum(srcDirHandle.name));
+      }
+      renderAll();
+      return refreshBoard();
+    });
   }
-  function setDrvHalf(h){ drvHalf=h; renderDrive(); }
   function renderDrive(){
     const box=document.getElementById('drv'); if(!box) return;
     const on = canPickDir && DRIVE_ON;                 // 未対応ブラウザでは出さない（できないことは見せない）
@@ -1626,7 +1746,11 @@
       ? `🗄 1件ずつの報告書は「${outDirHandle.name}／個別報告書」にも残します`
       : '🗄 保存先を選ぶと、1件ずつの報告書も会社PCに残せます';
     document.getElementById('drvKeepPick').style.display = outDirHandle ? 'none' : '';
-    document.querySelectorAll('#drvSeg button').forEach(b=>b.classList.toggle('active', b.dataset.h===drvHalf));
+    // 読み込むボタンには「1 今回の提出」で選んだものをそのまま出す
+    document.getElementById('drvGo').textContent = addMode
+      ? `☁ ${ymLabel(targetYM)}の追加分を読み込み直す`
+      : `☁ ${ymLabel(targetYM)}・${roundHalf==='h1'?'前半':'後半・月末'}の提出の報告書を読み込む`;
+    document.getElementById('drvGo').disabled = drvBusy;
     const cs=document.getElementById('drvClient'), cur=cs.value;
     const list=clientList();
     cs.replaceChildren(new Option('全部の取引先',''), ...list.map(c=>new Option(c,c)));
@@ -1663,69 +1787,248 @@
     catch(e){ return; }                                // キャンセル
     if(!isMonthDir(h)) h = await findRoot(h);
     srcDirHandle=h; await idbPut(SRC_KEY,h);
-    if(isMonthDir(h)){                                 // 月のフォルダを選んだ時は、その月を読む設定にしておく
-      drvYM = String(monthNum(h.name));
-      const sel=document.getElementById('drvMonth');
-      if(![...sel.options].some(o=>o.value===drvYM)) sel.add(new Option(`${+drvYM.slice(0,4)}年${+drvYM.slice(4)}月`, drvYM));
-      sel.value = drvYM;
-      renderDrive();
+    if(isMonthDir(h)){                                 // 月のフォルダを選んだ時は、「1 今回の提出」の月をその月に合わせる
+      if(!addMode){ targetYM = String(monthNum(h.name)); monthTouched = true; }
+      renderAll();
       setStatus('ok',`✅ 「${h.name}」の報告書を読めるようにしました。\n来月以降も続けて使うときは、「フォルダを変える」で1つ上の「${DRIVE_ROOT}」フォルダを選んでおくと、毎月選び直さずに済みます。`);
-      return;
+      return refreshBoard();
     }
-    renderDrive();
+    renderAll();
     const months=await monthDirs(h);
     if(months.length) setStatus('ok',`✅ 「${h.name}」を読み込み元にしました（${months.length}か月分のフォルダがあります）。`);
     else setStatus('ng',`「${h.name}」には月ごとのフォルダ（例：${monthDirName(thisYM())}）がまだありません。Googleドライブの中の「${DRIVE_ROOT}」フォルダを選んでください。`);
+    return refreshBoard();
   }
-  async function loadFromDrive(){
-    if(!srcDirHandle) return pickSrcDir();
-    const btn=document.getElementById('drvGo');
+  /* 月ごとの状態に使う、最後に読んだドライブの中身（ym → scanMonth の結果。フォルダが読めた月だけ）。
+     描き直し（renderBoard）はこれを使うだけ。読み直すのは refreshBoard と、ボタンを押した時だけ（2026-12-08） */
+  let boardScan = {};
+  let boardPerm = null;                                // ドライブを読む許可 true/false。フォルダを選んでいない・確かめる前は null
+  let drvBusy = false;                                 // ドライブから読み込んでいる間（ボタンの二度押しを防ぐ）
+  let _boardSeq = 0, _boardRun = null;
+  // その月のフォルダ。「2026年9月」と以前の「2026-09」の両方を探す。月のフォルダそのものを選んである時はその月だけ読める
+  async function findMonthDir(ym){
+    if(!srcDirHandle) return null;
+    if(isMonthDir(srcDirHandle)) return String(monthNum(srcDirHandle.name))===ym ? { dir:srcDirHandle, dirName:srcDirHandle.name } : null;
+    for(const n of [monthDirName(ym), ym.slice(0,4)+'-'+ym.slice(4)]){
+      try{ return { dir:await srcDirHandle.getDirectoryHandle(n), dirName:n }; }catch(e){}
+    }
+    return null;
+  }
+  // 押した流れの中で、フォルダを読む許可を確かめる。許可を求める窓はここでしか出さない（開いただけで窓を出さないため）
+  async function readyToRead(again){
     try{
       let st=await srcDirHandle.queryPermission({mode:'read'});
       if(st!=='granted') st=await srcDirHandle.requestPermission({mode:'read'});   // 開き直した後は1回「許可」が要る
-      if(st!=='granted'){ setStatus('ng','フォルダを読む許可がありませんでした。もう一度「読み込む」を押して、許可を選んでください。'); return; }
+      if(st!=='granted'){ setStatus('ng',`フォルダを読む許可がありませんでした。もう一度${again}を押して、許可を選んでください。`); return false; }
+      return true;
     }catch(e){
-      setStatus('ng','フォルダが見つかりません。Googleドライブ（パソコン版）が動いているか確かめて、「フォルダを変える」で選び直してください。'); return;
+      setStatus('ng','フォルダが見つかりません。Googleドライブ（パソコン版）が動いているか確かめて、「フォルダを変える」で選び直してください。'); return false;
     }
-    const ym=drvYM, half=drvHalf, client=document.getElementById('drvClient').value, mon=+ym.slice(4);
-    let dirName=monthDirName(ym), dir;
-    if(isMonthDir(srcDirHandle)){                      // 月のフォルダそのものを選んである
-      if(String(monthNum(srcDirHandle.name))===ym){ dir=srcDirHandle; dirName=srcDirHandle.name; }
-      else { setStatus('ng',`今は「${srcDirHandle.name}」のフォルダを選んでいるので、${mon}月の報告書は読めません。\n「フォルダを変える」で1つ上の「${DRIVE_ROOT}」フォルダを選んでください（次からはどの月も読めます）。`); return; }
-    }else{
-      try{ dir=await srcDirHandle.getDirectoryHandle(dirName); }
-      catch(e){ try{ dirName=ym.slice(0,4)+'-'+ym.slice(4); dir=await srcDirHandle.getDirectoryHandle(dirName); }catch(_){ dirName=monthDirName(ym); } }
-    }
-    if(!dir){ setStatus('ng',`${mon}月の報告書はまだドライブにありません（「${dirName}」のフォルダがありません）。`); return; }
-    btn.disabled=true;
-    setStatus('busy','ドライブの報告書を探しています…');
-    const files=[], bad=[];
+  }
+  /* ドライブの月フォルダの報告書を、中身は読まずに名前・大きさ・更新時刻だけで見る（2026-12-08）。
+     読む許可がまだ無い・フォルダが無い時は has:false（許可は求めない） */
+  async function scanMonth(ym){
+    const res={ ym, has:false, total:0, late:[], pend:[], all:[], dirName:'' };
+    if(!srcDirHandle) return res;
+    try{ if((await srcDirHandle.queryPermission({mode:'read'}))!=='granted') return res; }catch(e){ return res; }
+    const md=await findMonthDir(ym);
+    if(!md) return res;
+    res.has=true; res.dirName=md.dirName;
     try{
-      for await (const h of dir.values()){
-        if(h.kind!=='file' || !/\.pdf$/i.test(h.name)) continue;
-        try{ files.push(await h.getFile()); }catch(e){ bad.push(h.name); }
+      for await (const h of md.dir.values()){
+        if(h.kind!=='file' || h.name.startsWith('_') || !/\.pdf$/i.test(h.name)) continue;   // 「_」で始まるもの（受け取り口の控え等）は数えない
+        let f; try{ f=await h.getFile(); }catch(e){ continue; }
+        res.all.push({ name:h.name, size:f.size, lm:f.lastModified, file:f });
       }
     }catch(e){}
-    if(!files.length){
-      btn.disabled=false;
-      setStatus('ng',`${mon}月の報告書はまだドライブにありません。`+(bad.length?`（読めなかったファイル ${bad.length}件：${bad.join('／')}）`:''));
-      return;
+    res.total=res.all.length;
+    return Object.assign(res, classifyScan(res));
+  }
+  /* 入れたか・まだか・遅れた分かを分ける。保存や物件の登録のあとにすぐ描き直せるよう、読んだ中身とは分けて今の記録で決める
+     入れた … 同じ名前・同じ大きさで保存した記録がある／記録を始める前の区切り（legacyCut）より前に届いた
+     遅れた分 … 入れていない＆その取引先がその月の後半分を保存した（未登録の物件は、締めた取引先が1社でもあれば）
+     まだの分 … 入れていない＆まだ締めていない（これから作る分） */
+  function classifyScan(sc){
+    const log=sentLog[sc.ym]||{}, files=log.files||{}, cl=log.cl||{}, cut=legacyCut[sc.ym];
+    const closedAny = cut!=null || Object.values(cl).some(v=>v && v.h2);
+    const late=[], pend=[];
+    (sc.all||[]).forEach(x=>{
+      const rec=files[x.name];
+      if((rec && rec.s===x.size) || (cut!=null && x.lm<=cut)) return;
+      const client=lookupClient(canonProp(nameToProp(x.name).prop));
+      const closed = client===null ? closedAny : (cut!=null || !!(cl[client] && cl[client].h2));
+      (closed ? late : pend).push({ ...x, client });
+    });
+    return { late, pend };
+  }
+  // 取引先ごとの内訳（多い順・4社まで。登録の無い物件は「未登録の物件」）
+  function breakdown(list){
+    const c={};
+    list.forEach(x=>{ const k=x.client||'未登録の物件'; c[k]=(c[k]||0)+1; });
+    const ks=Object.keys(c).sort((a,b)=>c[b]-c[a] || a.localeCompare(b,'ja'));
+    return ks.slice(0,4).map(k=>`${esc(k)} ${c[k]}件`).join('・')+(ks.length>4 ? `・ほか${ks.length-4}社` : '');
+  }
+  /* 月ごとの状態を作り直す。読む許可がもうある時だけドライブを読む（開いた時に許可の窓は出さない）。
+     読んでいる間は、今の記録だけの形を先に出しておく */
+  async function refreshBoard(){
+    const seq=++_boardSeq;
+    _boardRun = boardWork(seq);
+    return _boardRun;
+  }
+  async function boardWork(seq){
+    renderBoard();
+    let perm=null;
+    if(srcDirHandle){
+      try{ perm = (await srcDirHandle.queryPermission({mode:'read'}))==='granted'; }catch(e){ perm=false; }
     }
-    // 「2 今回の提出」も読み込んだ期間に合わせる（清掃日からの自動判定より、選んだ期間を優先）
-    targetYM=ym; monthTouched=true; roundHalf=half; roundTouched=true;
-    document.getElementById('f_month').value=String(mon);
-    const period=`${mon}月`;
+    const res={};
+    if(perm){
+      const cur=thisYM();
+      for(const ym of [cur, shiftYM(cur,-1), shiftYM(cur,-2)]){
+        const sc=await scanMonth(ym);
+        if(sc.has) res[ym]=sc;
+      }
+    }
+    if(seq!==_boardSeq) return _boardRun;              // あとから読み直しが始まっていたら、そちらの結果を待つ
+    boardPerm=perm; boardScan=res;
+    renderBoard();
+  }
+  // 「☁ 届いた報告書を確かめる」：開き直したあとは読む許可が要るので、押した時に許可を求めて読み直す
+  async function checkDrive(){
+    if(!srcDirHandle) return;
+    if(!await readyToRead('「届いた報告書を確かめる」')) return;
+    return refreshBoard();
+  }
+  // 最後に読んだ中身と今の記録で描くだけ（ドライブは読まない）
+  function renderBoard(){
+    const box=document.getElementById('board'); if(!box) return;
+    const cur=thisYM(), prev=shiftYM(cur,-1), rows=[];
+    const dis = drvBusy ? ' disabled' : '';
+    [cur, prev, shiftYM(cur,-2)].forEach((ym,k)=>{
+      const sc=boardScan[ym], cls=sc ? classifyScan(sc) : null;
+      const log=sentLog[ym]||{}, cl=log.cl||{}, rd=roundDone[ym]||{}, cut=legacyCut[ym];
+      const hasRec = !!(rd.h1 || rd.h2 || cut!=null || Object.keys(cl).length || Object.keys(log.out||{}).length);
+      if(k===2 && !hasRec && !(cls && cls.late.length)) return;          // 2か月前は、記録も遅れた分も無ければ出さない
+      const maxOf = h => Math.max(0, ...Object.values(cl).map(v=>(v && v[h]) || 0));
+      const closed = Object.keys(cl).filter(c=>cl[c] && cl[c].h2);
+      const t1 = maxOf('h1') || rd.h1 || 0;
+      const tag1 = t1 ? `前半 ✅ ${fmtMD(t1)}` : (closed.length || cut!=null) ? '前半 ―' : '前半 まだ';
+      let tag2;
+      if(closed.length){                                                 // 締めた社数／見込みの社数（締めた取引先＋まだの分がある取引先）
+        const exp = new Set(closed.concat(cls ? cls.pend.map(x=>x.client).filter(Boolean) : []));
+        tag2 = closed.length>=exp.size ? `後半 ✅ ${fmtMD(maxOf('h2'))}` : `後半 ${closed.length}/${exp.size}社`;
+      }else if(cut!=null) tag2 = `後半 ✅ ${fmtMD(cut)}`;
+      else tag2 = '後半 まだ';
+      const yet = s => /まだ|―/.test(s) ? ' yet' : '';
+      let h = `<div class="bd-row" data-ym="${ym}"><div class="bd-head"><span class="bd-month">${esc(ymLabel(ym))}</span>`+
+        `<span class="bd-tag${yet(tag1)}">${tag1}</span><span class="bd-tag${yet(tag2)}">${tag2}</span></div>`;
+      if(cls && cls.late.length){
+        const n=cls.late.length;
+        h += `<div class="cg-warn miss"><div class="cw-title">📬 保存のあとに届いた報告書 ${n}件</div>${breakdown(cls.late)}`+
+          `<div class="bd-foot"><button class="bd-late" onclick="loadLate('${ym}')"${dis}>追加の${n}件を取り込む</button>`+
+          `<button class="cg-save bd-rebuild" onclick="rebuildMonth('${ym}')"${dis}>全部入れて作り直す</button></div></div>`;
+      }
+      if(ym<cur){                                                        // 作り忘れは、今月より前の月だけ知らせる
+        let warn='';
+        if(cls){ if(cls.pend.length) warn=`⚠️ まだPDFにしていない報告書 ${cls.pend.length}件（${breakdown(cls.pend)}）`; }
+        else if(cut==null && !closed.length && ym===prev) warn=`⚠️ ${esc(ymLabel(ym))}の後半分を保存した記録がありません`;
+        if(warn) h += `<div class="cg-warn dup">${warn}<div class="bd-foot">`+
+          `<button class="bd-start" onclick="startMonth('${ym}','h2')"${dis}>${esc(ymLabel(ym))}の後半分を作る</button></div></div>`;
+      }else if(cls && cls.pend.length){
+        h += `<p class="cg-note">届いている報告書 ${cls.pend.length}件</p>`;
+      }
+      rows.push(h+'</div>');
+    });
+    box.innerHTML=rows.join('');
+    const chk=document.getElementById('bdCheck');
+    chk.style.display = (srcDirHandle && boardPerm===false) ? '' : 'none';
+    chk.disabled = drvBusy;
+  }
+  async function loadFromDrive(){
+    if(!srcDirHandle) return pickSrcDir();
+    if(addMode) return loadLate(targetYM);             // 追加分の間は、遅れて届いた分を読み込み直す
+    if(drvBusy) return;
+    if(!await readyToRead('「読み込む」')) return;
+    return readDriveMonth(targetYM, roundHalf, null);
+  }
+  /* その月のフォルダの報告書を全部読んで取り込む（読む許可は確かめたあと）。
+     どちらの提出でも月のフォルダを全部読み、前半分・後半分への振り分けは「1 今回の提出」の決まりに任せる */
+  async function readDriveMonth(ym, half, mkLead){
+    const client=document.getElementById('drvClient').value, label=ymLabel(ym);
+    if(isMonthDir(srcDirHandle) && String(monthNum(srcDirHandle.name))!==ym){
+      setStatus('ng',`今は「${srcDirHandle.name}」のフォルダを選んでいるので、${label}の報告書は読めません。\n「フォルダを変える」で1つ上の「${DRIVE_ROOT}」フォルダを選んでください（次からはどの月も読めます）。`); return;
+    }
+    const md=await findMonthDir(ym);
+    if(!md){ setStatus('ng',`${label}の報告書はまだドライブにありません（「${monthDirName(ym)}」のフォルダがありません）。`); return; }
+    drvBusy=true; renderDrive(); renderBoard();
     try{
+      setStatus('busy','ドライブの報告書を探しています…');
+      const files=[], bad=[];
+      try{
+        for await (const h of md.dir.values()){
+          if(h.kind!=='file' || !/\.pdf$/i.test(h.name)) continue;
+          try{ files.push(await h.getFile()); }catch(e){ bad.push(h.name); }
+        }
+      }catch(e){}
+      if(!files.length){
+        setStatus('ng',`${label}の報告書はまだドライブにありません。`+(bad.length?`（読めなかったファイル ${bad.length}件：${bad.join('／')}）`:''));
+        return;
+      }
+      // 選んだ月・提出を優先する（清掃日からの自動判定では変えない）
+      targetYM=ym; monthTouched=true; roundHalf=half; roundTouched=true;
       await addFiles(files, {
         onlyClient: client || null,
-        driveMonth: dirName,
+        driveMonth: md.dirName,
         progress: (i,n)=>setStatus('busy',`ドライブから読み込み中… ${i} / ${n}件`),
         lead: (added, other)=> added
-          ? `☁ ドライブから ${period}の報告書 ${added}件を読み込みました`+(client?`（${client}）`:'')+(other?`。ほかの取引先の ${other}件は入れていません`:'')
-          : `☁ ${period}の報告書は、もう全部読み込んであります`
+          ? (mkLead ? mkLead(added) : `☁ ドライブから ${label}の報告書 ${added}件を読み込みました`)+(client?`（${client}）`:'')+(other?`。ほかの取引先の ${other}件は入れていません`:'')
+          : `☁ ${label}の報告書は、もう全部読み込んであります`
       });
-    }finally{ btn.disabled=false; }
-    if(bad.length) setStatus('ng', document.getElementById('status').textContent+`\n⚠️ 読めなかったファイルが ${bad.length}件あります：${bad.join('／')}（ドライブの同期が終わっていないかもしれません）`);
+      if(bad.length) setStatus('ng', document.getElementById('status').textContent+`\n⚠️ 読めなかったファイルが ${bad.length}件あります：${bad.join('／')}（ドライブの同期が終わっていないかもしれません）`);
+    }finally{ drvBusy=false; renderDrive(); renderBoard(); }
+  }
+  /* 「追加の○件を取り込む」：保存のあとに届いた報告書だけを取り込み、「_追加」のPDFを作る（2026-12-08）
+     許可の窓は確認（confirm）より先に出す。押した直後でないと許可の窓を出せないため */
+  async function loadLate(ym){
+    if(drvBusy || !srcDirHandle) return;
+    if(!await readyToRead('ボタン')) return;
+    if(!clearItems()) return;
+    targetYM=ym; roundHalf='h2'; monthTouched=true; roundTouched=true; addMode=true; addNo={};
+    renderAll();
+    const label=ymLabel(ym);
+    drvBusy=true; renderDrive(); renderBoard();
+    try{
+      setStatus('busy','ドライブの報告書を探しています…');
+      const sc=await scanMonth(ym);
+      if(sc.has) boardScan[ym]=sc;
+      if(!sc.late.length){                             // 取り込む物が無いので、追加分にはしない
+        addMode=false; renderAll();
+        setStatus('ok',`📬 ${label}に、追加で届いた報告書はありません`);
+        return;
+      }
+      await addFiles(sc.late.map(x=>x.file), {
+        driveMonth: sc.dirName,                        // 個別報告書の控えも今までどおり残す
+        progress: (i,n)=>setStatus('busy',`ドライブから読み込み中… ${i} / ${n}件`),
+        lead: added=>`📬 ${label}の追加分 ${added}件を読み込みました`
+      });
+    }finally{ drvBusy=false; renderDrive(); renderBoard(); }
+  }
+  // 「全部入れて作り直す」：その月のフォルダを全部読み直して、いつもの後半分を作り直す
+  async function rebuildMonth(ym){
+    const n = boardScan[ym] ? classifyScan(boardScan[ym]).late.length : 0;
+    return loadMonth(ym, 'h2', added=>`☁ ${ymLabel(ym)}の報告書 ${added}件を読み込みました`+(n ? `（あとから届いた ${n}件も入っています）` : ''));
+  }
+  // 「○月の後半分を作る」（作り忘れ）。流れは作り直しと同じ
+  async function startMonth(ym, half){ return loadMonth(ym, half||'h2', null); }
+  async function loadMonth(ym, half, mkLead){
+    if(drvBusy) return;
+    const drive = !!srcDirHandle;
+    if(drive && !await readyToRead('ボタン')) return;
+    if(!clearItems()) return;
+    targetYM=ym; roundHalf=half; monthTouched=true; roundTouched=true; addMode=false; addNo={};
+    renderAll();
+    if(drive) return readDriveMonth(ym, half, mkLead);
+    setStatus('ok',`${ymLabel(ym)}・${half==='h1'?'前半':'後半・月末'}の提出にしました。報告書PDFを入れてください。`);   // ドライブを使えない時は、選ぶところまで
   }
 
   /* ===== 画質選択（メール送付用の軽量化） ===== */
@@ -1779,17 +2082,55 @@
     setTimeout(()=>URL.revokeObjectURL(url), 10000);
   }
   // 1社分のPDFを作って保存する。保存先フォルダに書けなければダウンロードに切り替える
+  // 組み立てたあと・書き込む前に、前の同じ名前のPDFよりページが減っていないかくらべる（2026-12-08）
   async function saveOne(g){
     const list=g.inc.map(i=>items[i]);
     const out = quality==='hi' ? await buildLossless(list) : await buildCompressed(QCFG[quality], list);
     const bytes = await out.save();
+    const pages = out.getPageCount();
+    const prev = await prevPages(g.fileName);
+    if(prev && pages < prev.p && !await askOverwrite(g.fileName, prev, pages)){
+      return { name:g.fileName, skipped:true };        // 上書きしない → 書き込みも記録もしない
+    }
     const toDir = await saveToDir(bytes, g.fileName);
     if(!toDir) download(bytes, g.fileName);
     savedSig[g.key]=g.sig;
-    recordSaved(g);
-    return { name:g.fileName, pages:out.getPageCount(), size:bytes.length, toDir };
+    recordSaved(g, { pages, size:bytes.length });
+    return { name:g.fileName, pages, size:bytes.length, toDir };
   }
-  function saveGroup(gi){ const g=_groups[gi]; if(g && g.ready) runSave([g]); }
+  /* 同じ名前で前に保存したPDFのページ数。記録が無ければ、保存先フォルダにある同じ名前のファイルを読んで数える。
+     読めない時は null（確認なしで進む） */
+  async function prevPages(name){
+    const rec = ((sentLog[targetYM]||{}).out||{})[name];
+    if(rec && rec.p) return { p:rec.p, t:rec.t };
+    if(!outDirHandle) return null;
+    try{
+      let st=await outDirHandle.queryPermission({mode:'readwrite'});
+      if(st!=='granted') st=await outDirHandle.requestPermission({mode:'readwrite'});   // このあと保存する時と同じ許可
+      if(st!=='granted') return null;
+      const f = await (await outDirHandle.getFileHandle(name)).getFile();
+      const doc = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption:true });
+      return { p:doc.getPageCount(), t:f.lastModified };
+    }catch(e){ return null; }
+  }
+  // 「前より小さいPDFです」の確認。上書きするなら true
+  let _owResolver = null;
+  function askOverwrite(name, prev, pages){
+    return new Promise(res=>{
+      _owResolver = res;
+      document.getElementById('owName').textContent = name;
+      document.getElementById('owPages').textContent =
+        `前回${prev.t ? `（${fmtMD(prev.t)} 保存）` : ''} ${prev.p}ページ　→　今回 ${pages}ページ`;
+      document.getElementById('owYes').textContent = `${pages}ページのPDFで上書きする`;
+      document.getElementById('owBg').style.display = 'flex';
+    });
+  }
+  function answerOverwrite(yes){
+    document.getElementById('owBg').style.display = 'none';
+    const r=_owResolver; _owResolver=null;
+    if(r) r(!!yes);
+  }
+  function saveGroup(gi){ const g=_groups[gi]; return (g && g.ready) ? runSave([g]) : Promise.resolve(); }
   function saveAll(){ return runSave(_groups.filter(g=>g.ready)); }
   async function runSave(list){
     if(saving || !list.length) return;
@@ -1801,23 +2142,30 @@
           (quality==='hi' ? '' : '\n（軽量化しているので少し時間がかかります）'), 'saveStatus');
         const r=await saveOne(g);
         done.push(r);
-        if(!r.toDir && k<list.length-1) await new Promise(res=>setTimeout(res,700));   // ダウンロードが続くと止められることがあるので少し間をあける
+        if(!r.skipped && !r.toDir && k<list.length-1) await new Promise(res=>setTimeout(res,700));   // ダウンロードが続くと止められることがあるので少し間をあける
       }
-      const over=done.filter(r=>r.size>25*1048576);
-      const inDir=done.filter(r=>r.toDir).length;
-      let msg = `✅ ${done.length}件のPDFを`+(inDir===done.length ? `「${outDirHandle.name}」フォルダに保存しました` : 'ダウンロードしました');
-      if(outDirHandle && inDir<done.length) msg+='\n（フォルダに書けなかった分はダウンロードしました）';
-      msg += '\n'+done.map(r=>`・${r.name}（${r.pages}ページ / ${fmtSize(r.size)}）`).join('\n');
-      if(over.length) msg+='\n⚠️ 25MBを超えたPDFがあります。「軽量」を選んで作り直すか、分けて送ってください。';
+      const saved=done.filter(r=>!r.skipped), skipped=done.filter(r=>r.skipped);
+      const over=saved.filter(r=>r.size>25*1048576);
+      const inDir=saved.filter(r=>r.toDir).length;
+      const lines=[];
+      if(saved.length){                                // 数えるのは実際に保存した分だけ。全部上書きしなかった時は ✅ を出さない
+        lines.push(`✅ ${saved.length}件のPDFを`+(inDir===saved.length ? `「${outDirHandle.name}」フォルダに保存しました` : 'ダウンロードしました'));
+        if(outDirHandle && inDir<saved.length) lines.push('（フォルダに書けなかった分はダウンロードしました）');
+      }
+      saved.forEach(r=>lines.push(`・${r.name}（${r.pages}ページ / ${fmtSize(r.size)}）`));
+      skipped.forEach(r=>lines.push(`・（上書きしませんでした）${r.name}`));
+      if(over.length) lines.push('⚠️ 25MBを超えたPDFがあります。「軽量」を選んで作り直すか、分けて送ってください。');
       const kept = inDir ? await keepOriginals() : null;
-      if(kept && kept.err) msg+='\n⚠️ 「個別報告書」フォルダに残せませんでした（次に保存した時にもう一度残します）';
-      else if(kept && kept.copied) msg+=`\n🗄 「個別報告書」フォルダに ${kept.copied}件を残しました`;
-      setStatus(over.length || (kept && kept.err) ? 'ng' : 'ok', msg, 'saveStatus');
+      if(kept && kept.err) lines.push('⚠️ 「個別報告書」フォルダに残せませんでした（次に保存した時にもう一度残します）');
+      else if(kept && kept.copied) lines.push(`🗄 「個別報告書」フォルダに ${kept.copied}件を残しました`);
+      setStatus(over.length || (kept && kept.err) ? 'ng' : 'ok', lines.join('\n'), 'saveStatus');
     }catch(err){
+      const n=done.filter(r=>!r.skipped).length;
       setStatus('ng', `${done.length+1}件目で失敗しました：`+(err&&err.message||err)+
-        (done.length ? `\n（その前の${done.length}件は保存できています）` : ''), 'saveStatus');
+        (n ? `\n（その前の${n}件は保存できています）` : ''), 'saveStatus');
     }
     saving=false; renderGroups();
+    await refreshBoard();                              // 保存の記録が増えたので、月ごとの状態を出し直す（遅れた分が消える）
   }
 
   /* ===== 1件ずつの報告書を会社PCに残す（2026-10-14 追加） =====
@@ -1894,10 +2242,10 @@
   // 画面に出す名前の無害化。引用符も変換し、名前に " や ' が入っていても画面の部品の中に入り込めないようにする（2026-10-30）
   function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
-  initMonthSelect();  // 月のプルダウン（初期＝今月）
-  renderAll();        // 起動時に登録一覧・画質ヒントなどを表示
+  initMonthSelect();  // 月のプルダウンと、最初に選んでおく月・提出（保存の記録と今日の日付から）
+  renderAll();        // 起動時に登録一覧・画質ヒント・月ごとの状態（記録だけの形）などを表示
   restoreSaveDir();   // 前回選んだ保存先フォルダを呼び戻す（未対応ブラウザでは行ごと隠れる）
-  initDrive();        // ドライブの同期フォルダ（前回選んだもの）と、読み込む期間の初期値
+  initDrive();        // ドライブの同期フォルダ（前回選んだもの）を呼び戻し、読む許可があれば月ごとの状態を読み直す
 </script>
 </body>
 </html>
