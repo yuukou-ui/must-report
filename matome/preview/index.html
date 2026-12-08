@@ -28,9 +28,92 @@
   *{box-sizing:border-box;}
   body{ margin:0; font-family:-apple-system,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
     color:var(--ink); background:var(--bg2); line-height:1.6; }
-  .topbar{ background:var(--navy); color:#fff; padding:14px; text-align:center; }
-  .topbar h1{ margin:0; font-size:17px; letter-spacing:.1em; }
-  .topbar p{ margin:4px 0 0; font-size:12px; opacity:.85; }
+  /* 上の帯（2026-12-08 作り直し）：左に名前、右に「⚙ 設定」 */
+  .topbar{ background:var(--navy); color:#fff; padding:14px 16px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .topbar h1{ margin:0; font-size:17px; letter-spacing:.1em; min-width:0; }
+  .tb-set{ flex:none; font-size:13px; border:1px solid rgba(255,255,255,.5); border-radius:8px; padding:5px 12px;
+    background:transparent; color:#fff; cursor:pointer; font-family:inherit; }
+  .tb-set.on{ background:rgba(255,255,255,.16); }
+
+  /* ===== ホーム（2026-12-08 作り直し。見本_まとめツール作り直し_2026-12-08 の並び・色） ===== */
+  .hm-today{ font-size:13px; color:var(--muted); margin:2px 4px 10px; overflow-wrap:anywhere; }
+  .hm-today b{ color:var(--navy); font-size:15px; }
+  .hm-today .hm-link{ font-size:12.5px; }
+  .hm-note{ margin:-4px 4px 10px; padding:8px 12px; border-radius:10px; background:#fdeee2; border:1px solid #f7c9a3;
+    color:#b3500a; font-size:12.5px; font-weight:700; }
+  .hm-sec{ font-size:13px; font-weight:700; color:var(--navy); margin:18px 4px 8px; }
+  .hm-card{ background:#fff; border:1px solid var(--line); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+  .hm-row{ display:flex; align-items:center; gap:12px; padding:13px 16px; }
+  .hm-row + .hm-row{ border-top:1px solid var(--line); }
+  .hm-mark{ width:30px; height:30px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;
+    font-weight:700; color:#fff; font-size:15px; }
+  .hm-mark.ok{ background:#1d8a4e; } .hm-mark.wait{ background:#c3cad6; } .hm-mark.warn{ background:var(--orange); }
+  .hm-main{ flex:1; min-width:0; }
+  .hm-cl{ font-weight:700; font-size:15px; overflow-wrap:anywhere; line-height:1.45; }
+  .hm-sub{ font-size:12.5px; color:var(--muted); overflow-wrap:anywhere; }
+  .hm-sub.err{ color:#b3500a; font-weight:700; }
+  .hm-cnt{ flex:none; font-size:13px; color:var(--navy); font-weight:700; white-space:nowrap; }
+  .hm-open{ flex:none; font-size:12px; color:var(--navy2); white-space:nowrap; background:none; border:none; padding:6px 0;
+    cursor:pointer; font-family:inherit; }
+  .hm-open:disabled{ opacity:.4; cursor:default; }
+  .hm-part{ display:inline-block; margin-left:6px; padding:0 7px; border-radius:999px; background:var(--bg2); color:var(--navy2);
+    font-size:11px; font-weight:700; vertical-align:2px; }
+  .hm-detail{ background:#fdeee2; border-top:1px solid #f7c9a3; color:#b3500a; font-size:13px; padding:10px 16px 12px 58px; overflow-wrap:anywhere; }
+  .hm-btns{ margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; }
+  .hm-sbtn{ border:1px solid #b3500a; background:#fff; color:#b3500a; border-radius:8px; padding:5px 12px; font-size:12.5px;
+    font-weight:700; cursor:pointer; font-family:inherit; line-height:1.5; text-align:left; }
+  .hm-sbtn.fill{ background:var(--orange); border-color:var(--orange); color:#fff; }
+  .hm-sbtn:disabled{ opacity:.45; cursor:default; }
+  .hm-card.done .hm-cl{ font-weight:600; font-size:14px; color:var(--muted); }
+  .hm-card.made{ opacity:.72; }
+  .hm-card.done .hm-row{ padding:10px 16px; }
+  .hm-tag{ display:inline-block; font-size:11px; border-radius:6px; padding:1px 7px; margin-left:6px; background:#e9f6ee; color:#1d8a4e; font-weight:700; }
+  .hm-big{ display:block; width:100%; border:0; border-radius:14px; background:var(--orange); color:#fff; font-size:17px; font-weight:700;
+    padding:16px; margin:16px 0 6px; box-shadow:0 3px 0 var(--orange2); cursor:pointer; font-family:inherit; }
+  .hm-big:disabled{ background:#c3cad6; box-shadow:0 3px 0 #aab2c0; cursor:default; }
+  .hm-bigsub{ text-align:center; font-size:12px; color:var(--muted); margin:4px 0 0; overflow-wrap:anywhere; }
+  .hm-setup{ display:block; width:100%; border:0; border-radius:14px; background:var(--orange); color:#fff; font-size:17px; font-weight:700;
+    padding:20px 16px; margin:18px 0 8px; box-shadow:0 3px 0 var(--orange2); cursor:pointer; font-family:inherit; }
+  .hm-foot{ margin-top:18px; font-size:12.5px; color:var(--navy2); text-align:center; }
+  .hm-link{ background:none; border:none; padding:4px 2px; color:var(--navy2); font-size:12.5px; cursor:pointer; font-family:inherit; text-decoration:none; }
+  .hm-link:disabled{ color:#9aa3b2; cursor:default; }
+  .hm-other{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+  .hm-other select{ padding:8px 10px; font-size:14px; border:1.5px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; }
+  .hm-other button{ padding:8px 12px; font-size:13px; font-weight:700; border:1.5px solid var(--navy2); border-radius:10px; background:#fff; color:var(--navy); cursor:pointer; font-family:inherit; }
+  .hm-insp{ border-top:1px solid var(--line); padding:4px 14px 14px; background:#fafbfd; }
+  .hm-insp .cg-foot{ display:none; }                    /* 保存はこの中の「この取引先のPDFを作る」で（自動の画質） */
+  .hm-insp .hm-make{ display:block; width:100%; margin-top:12px; padding:12px; font-size:15px; }
+  .hm-cmp{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  .hm-cmp figure{ margin:0; flex:1; min-width:120px; }
+  .hm-cmp img{ width:100%; border:1px solid var(--line); border-radius:6px; background:#fff; }
+  .hm-cmp figcaption{ font-size:11.5px; color:var(--muted); }
+  .view-back{ margin:0 2px 10px; }
+  .st-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--line); font-size:13.5px; }
+  .st-row:first-of-type{ border-top:none; }
+  .st-lbl{ flex:none; width:140px; font-weight:700; color:var(--muted); }
+  .st-val{ flex:1; min-width:140px; overflow-wrap:anywhere; }
+  .st-row button{ flex:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 10px; font-size:12.5px; cursor:pointer; }
+  .st-row select, .st-row input{ padding:8px 10px; font-size:14px; border:1.5px solid var(--line); border-radius:10px; background:#fff; font-family:inherit; }
+  .st-row input{ width:90px; }
+  /* まだ決まっていない物件をまとめて決める窓 */
+  .modal.reg{ max-width:560px; }
+  .reg-head{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .reg-head h3{ flex:1; margin:0; }
+  .reg-close{ flex:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; }
+  .reg-card{ border:1.5px solid var(--line); border-radius:12px; padding:12px; margin-bottom:10px; }
+  .reg-card.ok{ border-color:#1d8a4e; background:#f6fbf8; }
+  .reg-card.skip{ background:#f7f8fa; }
+  .reg-name{ display:flex; align-items:center; gap:8px; font-size:16px; font-weight:800; color:var(--orange2); overflow-wrap:anywhere; }
+  .reg-name span{ flex:1; min-width:0; }
+  .reg-name input{ flex:1; min-width:0; font-size:16px; font-weight:800; padding:8px 10px; }
+  .reg-name button, .reg-view{ flex:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:4px 10px; font-size:12.5px; cursor:pointer; font-family:inherit; color:var(--navy); }
+  .reg-dates{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; color:var(--muted); margin:4px 0 8px; }
+  .reg-card .m-same{ margin:6px 0 8px; }
+  .reg-card .m-clients{ margin-bottom:10px; }
+  .reg-card .m-freq{ margin-bottom:10px; }
+  .reg-card .m-new{ margin-bottom:10px; }
+  .reg-card .m-skip.sel{ background:var(--bg2); color:var(--ink); border-color:var(--muted); }
+  .reg-done{ font-size:12.5px; font-weight:700; color:#1d8a4e; margin:0 0 8px; }
   .wrap{ max-width:680px; margin:0 auto; padding:16px 14px 40px; }
   .card{ background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:14px; }
   .card h2{ margin:0 0 12px; font-size:15px; color:var(--navy); display:flex; align-items:center; gap:7px; }
@@ -251,6 +334,8 @@
   .miss-row button{ flex:none; border:1px solid #e2c98a; background:#fffdf5; color:#8a6400;
     border-radius:7px; padding:5px 8px; font-size:11.5px; cursor:pointer; white-space:nowrap; }
   .miss-row button:active{ background:#fff4d6; }
+  .modal.reg #regGo{ position:sticky; bottom:-18px; margin:8px -18px -18px; width:calc(100% + 36px); border-radius:0 0 16px 16px; padding:15px; box-shadow:0 -6px 14px rgba(255,255,255,.95); }
+  .modal.reg #regGo:disabled{ opacity:1; background:#c3c9d4; }   /* 下の札が透けて読みにくくならないよう、薄くせず灰色に */
   .modal-bg{ position:fixed; inset:0; background:rgba(20,30,50,.55); display:none; align-items:center; justify-content:center; padding:18px; z-index:50; }
   .modal{ background:#fff; border-radius:16px; padding:18px; max-width:420px; width:100%; max-height:86vh; overflow:auto; }
   .modal h3{ margin:0 0 6px; color:var(--navy); font-size:16px; }
@@ -304,11 +389,69 @@
 
 
 <div class="topbar">
-  <h1>📚 清掃報告書 まとめツール</h1>
-  <p>報告書PDFをまとめて入れると、取引先ごとに1つのPDFを作ります（マスト管理 有限会社）</p>
+  <h1>清掃報告書まとめ</h1>
+  <button class="tb-set" id="tbSet" onclick="toggleSettings()">⚙ 設定</button>
 </div>
 
 <div class="wrap">
+
+  <!-- ===== ホーム（2026-12-08 作り直し）。開いた時の画面。ドライブの月フォルダを名前だけ見て、取引先ごとの状態を並べる ===== -->
+  <div id="viewHome">
+    <p class="hm-today" id="hmToday"></p>
+    <div id="hmNotes"></div>
+    <div id="hmSetup"></div>
+    <div id="hmBody" style="display:none">
+      <div id="hmAttn"></div>
+      <div id="hmList"></div>
+      <div class="status" id="hmStatus"></div>
+      <button class="hm-big" id="hmBig" onclick="homeBig()" disabled></button>
+      <p class="hm-bigsub" id="hmBigSub"></p>
+      <div id="hmDone"></div>
+    </div>
+    <p class="hm-foot"><button class="hm-link" id="hmManual" onclick="showView('manual')">手元のPDFを入れる（予備）</button>　｜　<button class="hm-link" id="hmOtherBtn" onclick="toggleOther()">ほかの月・提出を見る</button></p>
+    <div class="hm-other" id="hmOther" style="display:none">
+      <select id="hmOtherMonth"></select>
+      <button onclick="pickOther('h1')">前半の提出</button>
+      <button onclick="pickOther('h2')">後半・月末の提出</button>
+    </div>
+  </div>
+
+  <!-- ===== 設定（ドライブのフォルダ・保存先・画質・1通の上限・取引先と物件の登録） ===== -->
+  <div id="viewSettings" style="display:none">
+    <p class="view-back"><button class="hm-link" onclick="showView(lastView)">← もどる</button></p>
+    <div class="card">
+      <h2>設定</h2>
+      <div class="st-row"><span class="st-lbl">ドライブのフォルダ</span><span class="st-val" id="stSrc"></span><button onclick="pickSrcDir()">変える</button></div>
+      <div class="st-row"><span class="st-lbl">まとめPDFの保存先</span><span class="st-val" id="stOut"></span><button onclick="pickSaveDir()">変える</button></div>
+      <p class="hm-note" id="stOutWarn" style="display:none"></p>
+      <div class="st-row"><span class="st-lbl">画質</span>
+        <select id="stQ" onchange="setSetting('q', this.value)">
+          <option value="auto">自動（1通で送れる中で一番きれいに）</option>
+          <option value="hi">高画質・無劣化</option>
+          <option value="std">標準 200DPI</option>
+          <option value="mid">170DPI</option>
+          <option value="lite">軽量 130DPI</option>
+        </select></div>
+      <div class="st-row"><span class="st-lbl">1通の上限</span><input type="number" id="stCap" min="1" max="100" step="1" onchange="setSetting('capMB', this.value)"><span>MB</span></div>
+    </div>
+    <!-- 取引先・物件の登録（2026-12-08 までは手で作る画面の★カード。設定へ移した。中身は今のまま） -->
+    <div class="card" id="mgmtCard">
+      <h2><span class="num">★</span>取引先・物件の登録</h2>
+      <p class="empty-note" id="mgmtEmpty">まだ登録がありません。PDFを取り込むと、新しい物件の取引先をここに記録します。</p>
+      <p class="list-count" id="mgmtCount" style="display:none"></p>
+      <div class="search-box" id="mgmtSearchWrap" style="display:none">
+        <input type="text" id="mgmtSearchBox" placeholder="🔎 物件名・取引先で検索" oninput="mgmtQuery=this.value; renderMgmt();">
+      </div>
+      <div class="scroll-box" id="mgmtScroll"><div id="mgmtList"></div></div>
+      <button class="btn-copy" id="btnCopyList" onclick="copyPlaceList()">📋 物件一覧をコピー（現場のスマホに配る用）</button>
+      <p class="copy-note" id="copyNote"></p>
+      <p class="hint">取引先名をタップで開閉。右の欄＝その取引先のまとめ方、✎＝物件名・取引先の変更、×＝登録の削除。誤って登録した物件はここで直せます。</p>
+    </div>
+  </div>
+
+  <!-- ===== 手で作る（予備）。今までのカード1〜4をそのまま置く ===== -->
+  <div id="viewManual" style="display:none">
+  <p class="view-back" id="manualBack"><button class="hm-link" onclick="showView('home')">← ホームへ戻る</button></p>
 
   <!-- 2026-12-08 カードの順番を入れかえた：先に「何月の・どの提出か」を決め（選ぶ場所はここ1か所だけ）、そのあとPDFを入れる -->
   <div class="card">
@@ -389,20 +532,7 @@
     <p class="hint" id="saveHint"></p>
     <div class="status" id="saveStatus"></div>
   </div>
-
-  <div class="card">
-    <h2><span class="num">★</span>取引先・物件の登録</h2>
-    <p class="empty-note" id="mgmtEmpty">まだ登録がありません。PDFを取り込むと、新しい物件の取引先をここに記録します。</p>
-    <p class="list-count" id="mgmtCount" style="display:none"></p>
-    <div class="search-box" id="mgmtSearchWrap" style="display:none">
-      <input type="text" id="mgmtSearchBox" placeholder="🔎 物件名・取引先で検索" oninput="mgmtQuery=this.value; renderMgmt();">
-    </div>
-    <div class="scroll-box" id="mgmtScroll"><div id="mgmtList"></div></div>
-    <button class="btn-copy" id="btnCopyList" onclick="copyPlaceList()">📋 物件一覧をコピー（現場のスマホに配る用）</button>
-    <p class="copy-note" id="copyNote"></p>
-    <p class="hint">取引先名をタップで開閉。右の欄＝その取引先のまとめ方、✎＝物件名・取引先の変更、×＝登録の削除。誤って登録した物件はここで直せます。</p>
-  </div>
-
+  </div><!-- /viewManual -->
 
 </div>
 
@@ -467,6 +597,15 @@
   </div>
 </div>
 
+<!-- 取引先がまだ決まっていない物件を、まとめて決める窓（2026-12-08）。窓の外を押しても閉じない（押しまちがいで消えないように） -->
+<div class="modal-bg" id="regBg">
+  <div class="modal reg">
+    <div class="reg-head"><h3 id="regTitle"></h3><button class="reg-close" id="regClose" onclick="regClose()">閉じる</button></div>
+    <div id="regCards"></div>
+    <button class="m-confirm" id="regGo" onclick="regCommit()" disabled></button>
+  </div>
+</div>
+
 <div class="undo-bar" id="undoBar"></div>
 
 <script>
@@ -496,7 +635,18 @@
   /* ===== 物件名→取引先 の対応表（端末に記憶・1回目だけ手入力すれば次回から自動） ===== */
   const LS_KEY = 'must_property_map';
   let persistFailed = false;   // プライベートモード/容量超過などで保存できなかった
-  function persist(key, obj){ try{ localStorage.setItem(key, JSON.stringify(obj)); return true; }catch(e){ persistFailed = true; return false; } }
+  /* 記録はドライブの「_まとめの記録.json」にも置く（2026-12-08。会社と家のPCで同じに見せる）。
+     localStorage に書くたびに、1秒まとめてから1回ファイルにも書く（recordsWrite）。ファイルを読む前は書かない（よそのPCの記録を消さないため）。
+     persist は起動のすぐあとから呼ばれるので、状態は var で先に置く */
+  var _rec = { ready:false, dirty:false, timer:null, writing:null, again:false, failed:false, broken:false, base:null, seenT:null };
+  // 前にファイルと合わせた時の登録の中身（must_sent_log を除く）。ファイルへ書く前にこの PC を閉じても、次に開いた時に手元の変更を残すため
+  try{ const b = JSON.parse(localStorage.getItem('must_rec_base')); if(b && b.base){ _rec.base = b.base; _rec.seenT = b.t; } }catch(e){}
+  function persist(key, obj){
+    let ok = true;
+    try{ localStorage.setItem(key, JSON.stringify(obj)); }catch(e){ persistFailed = true; ok = false; }
+    scheduleRecordsWrite();
+    return ok;
+  }
   function loadMap(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }catch(e){ return {}; } }
   function saveMap(){ persist(LS_KEY, propMap); }
   let propMap = loadMap();
@@ -663,7 +813,8 @@
     }catch(e){}
     return m;
   })();
-  const STYLE_LABEL = { half:'前半・後半に分けて', m1:'前半・後半＋月1回は別', mo:'ひと月分まとめて' };
+  // each＝1件ずつ（まとめない）。まとめPDFを作らず、1件ずつ保存先の「取引先名／2026年12月」へ元のまま写す（2026-12-08）
+  const STYLE_LABEL = { half:'前半・後半に分けて', m1:'前半・後半＋月1回は別', mo:'ひと月分まとめて', each:'1件ずつ（まとめない）' };
   function setClientStyle(client, style){
     if(!client || !STYLE_LABEL[style]) return;
     clientStyle[client] = style; persist(LS_CSTYLE, clientStyle);
@@ -672,7 +823,8 @@
 
   /* ===== ファイル名「清掃報告書_物件名_YYYYMMDD.pdf」から清掃日と物件名を取り出す ===== */
   function fromName(name){
-    const base = name.replace(/\.pdf$/i,'');
+    // 受け取り口は同じ名前の2つ目以降を「物件名_YYYYMMDD_2.pdf」で残す（2026-12-08）。末尾の _2〜_9 は物件名にも日付にも入れない
+    const base = name.replace(/\.pdf$/i,'').replace(/(\d{8})_[2-9]$/,'$1');
     const dm = base.match(/(\d{8})(?!.*\d{8})/);   // 末尾側の8桁を清掃日とみなす
     const date = dm ? dm[1] : '';
     let prop = base;
@@ -694,20 +846,21 @@
         const kw = (doc.getKeywords()||'').trim();
         return { date: sub[1], prop: kw || fromName(name).prop, created };
       }
-    }catch(e){ /* 読めなければファイル名にフォールバック */ }
+    }catch(e){ return { ...fromName(name), created, bad:true }; }   // 読めなければファイル名にフォールバック（bad＝PDFとして開けなかった）
     return { ...fromName(name), created };
   }
   function fmtDate(d){ return d ? `${+d.slice(4,6)}/${+d.slice(6,8)}` : '日付不明'; }
   function fmtMD(t){ const d=new Date(t); return isNaN(d) ? '' : `${d.getMonth()+1}/${d.getDate()}`; }   // 保存した時刻 → 「12/1」
   /* ドライブの名前「物件名_20261101.pdf」（LINE 由来の「清掃報告書_物件名_20261101(1).pdf」も）から物件名と清掃日を取る。
      ドライブの報告書は中身を読まずに数えるので、名前だけで取引先を引く（2026-12-08）。fromName は今のまま使う */
+  // 末尾の「_2」〜「_9」（同じ物件・同じ清掃日の2つ目以降。受け取り口が付ける）は no に取る（2026-12-08）
   function nameToProp(name){
     let b = String(name||'').replace(/\.pdf$/i,'').replace(/\s*[(（]\d+[)）]\s*$/,'');
-    let date = '';
-    const dm = b.match(/_(\d{8})$/);
-    if(dm){ date = dm[1]; b = b.slice(0, -9); }
+    let date = '', no = 1;
+    const dm = b.match(/_(\d{8})(?:_([2-9]))?$/);
+    if(dm){ date = dm[1]; no = dm[2] ? +dm[2] : 1; b = b.slice(0, dm.index); }
     b = b.replace(/^清掃報告書_/,'');
-    return { prop:b, date };
+    return { prop:b, date, no };
   }
   // PDFは先頭（決まりでは1024バイト以内）に「%PDF-」がある
   function looksLikePdf(buf){
@@ -833,7 +986,7 @@
   }
 
   // renderBoard は最後に読んだドライブの結果で描くだけ（ここではドライブを読まない。読み直すのは refreshBoard）
-  function renderAll(){ autoRound(); renderRound(); renderGroups(); renderMgmt(); renderLoad(); renderUndo(); renderDrive(); renderBoard(); }
+  function renderAll(){ autoRound(); renderRound(); renderGroups(); renderMgmt(); renderLoad(); renderUndo(); renderDrive(); renderBoard(); renderHomeSoft(); }
   function renderLoad(){
     const n = items.length;
     document.getElementById('btnReset').style.display = n ? 'block' : 'none';
@@ -896,7 +1049,8 @@
     }else{
       (roundDone[ym] = roundDone[ym] || {})[roundHalf] = now;
       if((g.style==='half' || g.part==='h') && roundHalf==='h1'){   // 作り直したら、最後に保存した中身で覚え直す
-        (h1Sent[ym] = h1Sent[ym] || {})[g.client] = [...new Set(g.inc.filter(i=>hasDate(items[i])).flatMap(i=>sentKeys(items[i])))];
+        // 大きくて「その1」「その2」に分けた時は、分ける前の全部（res.incAll）で覚える（2026-12-08）
+        (h1Sent[ym] = h1Sent[ym] || {})[g.client] = [...new Set((res.incAll || g.inc).filter(i=>hasDate(items[i])).flatMap(i=>sentKeys(items[i])))];
       }
       (cl[g.client] = cl[g.client] || {})[roundHalf] = now;
       g.inc.forEach(i=>put(i, roundHalf));
@@ -904,6 +1058,10 @@
       if(roundHalf==='h2') g.otherHalf.forEach(i=>put(i, 'h1', true));
     }
     out[g.fileName] = { p:res.pages||0, n:g.inc.length, t:now };
+    // 足すだけ（2026-12-08）：大きさ s・自動で下げた細かさ d・分けた数 k。ホームの「作りました」に出す
+    if(res.size) out[g.fileName].s = res.size;
+    if(res.d) out[g.fileName].d = res.d;
+    if(res.k) out[g.fileName].k = res.k;
     const cut = shiftYM(thisYM(), -6);                 // 半年より前の記録は消す
     [h1Sent, roundDone, sentLog, legacyCut].forEach(o=>Object.keys(o).forEach(k=>{ if(k<cut) delete o[k]; }));
     persist(LS_H1, h1Sent); persist(LS_RDONE, roundDone); persist(LS_LOG, sentLog); persist(LS_CUT, legacyCut);
@@ -1057,15 +1215,20 @@
       if(!addNo[g.key]){ let n=1; while(out[nameOf(n)]) n++; addNo[g.key]=n; }
       g.label += '_追加'+(addNo[g.key]>1 ? addNo[g.key] : '');
       // 後半分をまだ保存していない取引先は、追加分ではなく「○月の後半分を作る」から作ってもらう
+      // ホームの「前半分を作ったあとに届いた報告書」の追加（roundHalf が h1）だけは、前半分を保存したかで見る（2026-12-08 足した。後半は今のまま）
       const log = sentLog[targetYM]||{};
-      g.notClosed = legacyCut[targetYM]==null && !((log.cl||{})[c] && log.cl[c].h2);
+      g.notClosed = roundHalf==='h1'
+        ? !((log.cl||{})[c] && log.cl[c].h1)
+        : legacyCut[targetYM]==null && !((log.cl||{})[c] && log.cl[c].h2);
     }
     g.fileName = ['清掃報告書', g.label, `【${safeName(c)}】`].join('_')+'.pdf';
-    g.ready = !!style && !g.later && g.inc.length>0 && !g.notClosed;
+    g.each = style==='each';                                             // 1件ずつ（まとめない）の取引先は、まとめPDFを作らない（2026-12-08）
+    g.ready = !!style && !g.later && g.inc.length>0 && !g.notClosed && !g.each;
     g.noDate = g.inc.filter(i=>!hasDate(items[i]));
     const byKey = {};                                                    // 同じ物件・同じ清掃日が2つ以上
     g.inc.forEach(i=>{ const it=items[i]; if(!hasDate(it)) return; const k=it.prop+'|'+it.date; (byKey[k]=byKey[k]||[]).push(i); });
-    g.dups = Object.values(byKey).filter(a=>a.length>1);
+    // ホームで「別の報告書（両方入れる）」と答えた分（dupOk）は、重複の札を出さない（2026-12-08）
+    g.dups = Object.values(byKey).filter(a=>a.length>1 && !a.every(i=>items[i].dupOk));
     g.missing = (style && !g.later && !addMode) ? missingFor(c, style, sp, part) : [];   // 追加分では出し忘れの注意は出さない
     g.sig = g.fileName+'|'+g.inc.map(i=>items[i].id).join(',');
     return g;
@@ -1120,6 +1283,7 @@
       .sort((a,b)=>rank(a.g)-rank(b.g)).map(({g,gi})=>groupHTML(g,gi)).join('');
     renderAbsent();
     updateSaveState();
+    if(home && home.insp) renderInspect();             // ホームの「中を見る」を開いている時は、そこも描き直す（2026-12-08）
   }
   function groupHTML(g, gi){
     const m = +targetYM.slice(4,6);
@@ -1141,6 +1305,10 @@
           <button onclick="${pick('m1')}">前半・後半に分けて、月1回の物件は別に提出<small>例：清掃報告書_${m}月前半分_【${esc(g.client)}】と 清掃報告書_${m}月_月1回_【${esc(g.client)}】</small></button>
           <button onclick="${pick('mo')}">ひと月分をまとめて提出<small>例：清掃報告書_${m}月分_【${esc(g.client)}】</small></button>
         </div></div>`;
+    }
+    if(g.each){
+      return `<div class="cg later">${head}
+        <p class="cg-note">「1件ずつ（まとめない）」の取引先です。まとめPDFは作りません。ホームの画面で、1件ずつ保存先へ写します。</p></div>`;
     }
     if(g.later){
       return `<div class="cg later">${head}
@@ -1674,12 +1842,30 @@
     updateSaveState();                                // ボタンの「保存／ダウンロード」の言い方を合わせる
     renderDrive();
   }
+  /* 2つのフォルダが同じ・片方がもう片方の中にあるか（保存先にドライブのフォルダを選ぶと、個別報告書の控えがドライブの中にでき、
+     ドライブで消すと控えも消える。2026-12-08 点検） */
+  async function dirsOverlap(a, b){
+    try{ if(await a.isSameEntry(b)) return true; }catch(e){}
+    try{ if(a.resolve && (await a.resolve(b))) return true; }catch(e){}
+    try{ if(b.resolve && (await b.resolve(a))) return true; }catch(e){}
+    return false;
+  }
+  let outWarn = '';
   async function pickSaveDir(){
     try{
       const h=await window.showDirectoryPicker({ id:'must-matome-out', mode:'readwrite' });
-      outDirHandle=h; await idbPut(DIR_KEY,h); renderSaveDir();
-      setStatus('ok','✅ 保存先を「'+h.name+'」にしました。次回からもここに保存します。','saveStatus');
+      if(srcDirHandle && await dirsOverlap(h, srcDirHandle)){
+        outWarn = `「${h.name}」はドライブのフォルダなので、保存先にできません。ドライブの外のフォルダ（例：ドキュメントの中）を選んでください`;
+        setStatus('ng', outWarn, 'saveStatus');
+        if(home) home.status = { cls:'ng', text:outWarn };
+      }else{
+        outWarn = '';
+        outDirHandle=h; await idbPut(DIR_KEY,h); renderSaveDir();
+        setStatus('ok','✅ 保存先を「'+h.name+'」にしました。次回からもここに保存します。','saveStatus');
+      }
     }catch(e){ /* 利用者がキャンセルした場合は何もしない */ }
+    if(curView==='settings') renderSettings();
+    renderHome();
   }
   async function clearSaveDir(){
     outDirHandle=null; await idbPut(DIR_KEY,null); renderSaveDir();
@@ -1696,6 +1882,7 @@
       }catch(e){}
     }
     renderSaveDir();
+    renderHome();
   }
   /* 保存先フォルダへ書き込む。権限が無ければその場で求め、断られたらダウンロードに切り替える */
   async function saveToDir(bytes, name){
@@ -1732,7 +1919,7 @@
   function initDrive(){
     document.getElementById('drvSetup').textContent=`📁 ドライブの「${DRIVE_ROOT}」フォルダを選ぶ`;   // 検証用は「清掃報告書_検証用」
     renderDrive();
-    if(!canPickDir){ return refreshBoard(); }
+    if(!canPickDir){ showView('manual'); return refreshBoard(); }   // フォルダを扱えないブラウザでは、ホームは出さず「手で作る」を出す
     return idbGet(SRC_KEY).then(h=>{
       srcDirHandle=h||null;
       // 月のフォルダを選んである時は、まだ何も触っていなければその月に合わせる
@@ -1740,7 +1927,7 @@
         startYM = targetYM = String(monthNum(srcDirHandle.name));
       }
       renderAll();
-      return refreshBoard();
+      return refreshHome({ records:true });             // 月ごとの状態（refreshBoard）も、この中で読み直す
     });
   }
   function renderDrive(){
@@ -1798,21 +1985,23 @@
   }
   async function pickSrcDir(){
     let h;
-    try{ h=await window.showDirectoryPicker({ id:'must-matome-src', mode:'read' }); }
+    // 2026-12-08 から書く許可も求める（記録「_まとめの記録.json」をこのフォルダに置くため）
+    try{ h=await window.showDirectoryPicker({ id:'must-matome-src', mode:'readwrite' }); }
     catch(e){ return; }                                // キャンセル
     if(!isMonthDir(h)) h = await findRoot(h);
     srcDirHandle=h; await idbPut(SRC_KEY,h);
     if(isMonthDir(h)){                                 // 月のフォルダを選んだ時は、「1 今回の提出」の月をその月に合わせる
       if(!addMode){ targetYM = String(monthNum(h.name)); monthTouched = true; }
+      if(!home.touched){ home.ym = String(monthNum(h.name)); home.half = 'h2'; }
       renderAll();
       setStatus('ok',`✅ 「${h.name}」の報告書を読めるようにしました。\n来月以降も続けて使うときは、「フォルダを変える」で1つ上の「${DRIVE_ROOT}」フォルダを選んでおくと、毎月選び直さずに済みます。`);
-      return refreshBoard();
+      return refreshHome({ records:true });
     }
     renderAll();
     const months=await monthDirs(h);
     if(months.length) setStatus('ok',`✅ 「${h.name}」を読み込み元にしました（${months.length}か月分のフォルダがあります）。`);
     else setStatus('ng',`「${h.name}」には月ごとのフォルダ（例：${monthDirName(thisYM())}）がまだありません。Googleドライブの中の「${DRIVE_ROOT}」フォルダを選んでください。`);
-    return refreshBoard();
+    return refreshHome({ records:true });
   }
   /* 月ごとの状態に使う、最後に読んだドライブの中身（ym → scanMonth の結果。フォルダが読めた月だけ）。
      描き直し（renderBoard）はこれを使うだけ。読み直すのは refreshBoard と、ボタンを押した時だけ（2026-12-08） */
@@ -1842,20 +2031,33 @@
   }
   /* ドライブの月フォルダの報告書を、中身は読まずに名前・大きさ・更新時刻だけで見る（2026-12-08）。
      読む許可がまだ無い・フォルダが無い時は has:false（許可は求めない） */
+  /* 同じ月のフォルダがもう1つある時（ドライブに同じ名前のフォルダが2つできると、パソコンでは「2026年12月 (1)」になる）。
+     その中の報告書も同じ月として数える（2026-12-08 点検：数えずに「まだ届いていません」と出ていた）。ホームの側だけ */
+  async function extraMonthDirs(ym){
+    const out = [];
+    if(!srcDirHandle || isMonthDir(srcDirHandle)) return out;
+    const re = new RegExp('^'+monthDirName(ym)+'\\s*[(（]\\d+[)）]$');
+    try{ for await (const e of srcDirHandle.values()) if(e.kind==='directory' && re.test(e.name)) out.push({ dir:e, dirName:e.name }); }catch(e){}
+    return out.sort((a,b)=>a.dirName.localeCompare(b.dirName));
+  }
   async function scanMonth(ym){
     const res={ ym, has:false, total:0, late:[], pend:[], all:[], dirName:'' };
     if(!srcDirHandle) return res;
     try{ if((await srcDirHandle.queryPermission({mode:'read'}))!=='granted') return res; }catch(e){ return res; }
     const md=await findMonthDir(ym);
-    if(!md) return res;
-    res.has=true; res.dirName=md.dirName;
-    try{
-      for await (const h of md.dir.values()){
-        if(h.kind!=='file' || h.name.startsWith('_') || !/\.pdf$/i.test(h.name)) continue;   // 「_」で始まるもの（受け取り口の控え等）は数えない
-        let f; try{ f=await h.getFile(); }catch(e){ continue; }
-        res.all.push({ name:h.name, size:f.size, lm:f.lastModified, file:f });
-      }
-    }catch(e){}
+    const dirs=(md ? [md] : []).concat(await extraMonthDirs(ym));
+    if(!dirs.length) return res;
+    res.has=true; res.dirName=md ? md.dirName : monthDirName(ym);
+    for(const d of dirs){
+      try{
+        for await (const h of d.dir.values()){
+          if(h.kind!=='file' || h.name.startsWith('_') || !/\.pdf$/i.test(h.name)) continue;   // 「_」で始まるもの（受け取り口の控え等）は数えない
+          if(d!==md && res.all.some(x=>x.name===h.name)) continue;                              // 2つのフォルダに同じ名前があれば1つ目だけ
+          let f; try{ f=await h.getFile(); }catch(e){ continue; }
+          res.all.push({ name:h.name, size:f.size, lm:f.lastModified, file:f, dir:d.dir });
+        }
+      }catch(e){}
+    }
     res.total=res.all.length;
     return Object.assign(res, classifyScan(res));
   }
@@ -1981,7 +2183,7 @@
       const files=[], bad=[];
       try{
         for await (const h of md.dir.values()){
-          if(h.kind!=='file' || !/\.pdf$/i.test(h.name)) continue;
+          if(h.kind!=='file' || h.name.startsWith('_') || !/\.pdf$/i.test(h.name)) continue;   // 「_」で始まる物（記録・控え）は報告書ではない
           try{ files.push(await h.getFile()); }catch(e){ bad.push(h.name); }
         }
       }catch(e){}
@@ -2098,19 +2300,29 @@
   }
   // 1社分のPDFを作って保存する。保存先フォルダに書けなければダウンロードに切り替える
   // 組み立てたあと・書き込む前に、前の同じ名前のPDFよりページが減っていないかくらべる（2026-12-08）
-  async function saveOne(g){
-    const list=g.inc.map(i=>items[i]);
-    const out = quality==='hi' ? await buildLossless(list) : await buildCompressed(QCFG[quality], list);
-    const bytes = await out.save();
-    const pages = out.getPageCount();
+  // pre … ホームから呼ぶ時（2026-12-08）。画質を自動で決めて組み立て済みの {bytes, pages}、ダウンロードに切り替えない印 noDownload、
+  //        記録に足す d（下げた細かさ）・k（分けた数）・incAll（分ける前の全部）
+  async function saveOne(g, pre=null){
+    let bytes, pages;
+    if(pre && pre.bytes){ bytes = pre.bytes; pages = pre.pages; }
+    else{
+      const list=g.inc.map(i=>items[i]);
+      const out = quality==='hi' ? await buildLossless(list) : await buildCompressed(QCFG[quality], list);
+      bytes = await out.save();
+      pages = out.getPageCount();
+    }
     const prev = await prevPages(g.fileName);
     if(prev && pages < prev.p && !await askOverwrite(g.fileName, prev, pages)){
       return { name:g.fileName, skipped:true };        // 上書きしない → 書き込みも記録もしない
     }
     const toDir = await saveToDir(bytes, g.fileName);
-    if(!toDir) download(bytes, g.fileName);
-    savedSig[g.key]=g.sig;
-    recordSaved(g, { pages, size:bytes.length });
+    if(!toDir){
+      if(pre && pre.noDownload) return { name:g.fileName, failed:true };   // ホームでは、何十件もダウンロードが始まらないよう止める
+      download(bytes, g.fileName);
+    }
+    const record = ()=>{ savedSig[g.key]=g.sig; recordSaved(g, { pages, size:bytes.length, d:pre&&pre.d, k:pre&&pre.k, incAll:pre&&pre.incAll }); };
+    if(pre && pre.defer) return { name:g.fileName, pages, size:bytes.length, toDir, existed:!!prev, record };   // 分けた時は、全部書けてから記録する
+    record();
     return { name:g.fileName, pages, size:bytes.length, toDir };
   }
   /* 同じ名前で前に保存したPDFのページ数。記録が無ければ、保存先フォルダにある同じ名前のファイルを読んで数える。
@@ -2228,24 +2440,45 @@
   /* 再圧縮：pdf.jsで各ページを目標DPIで描き直し→JPEG再圧縮→A4に貼り直して結合。
      元の各報告書PDFは変更せず、まとめPDFだけを軽くする（原本＝月末印刷用は高画質のまま）。 */
   async function buildCompressed(cfg, list){
-    const out = await PDFLib.PDFDocument.create();
-    const A4W=595.28, A4H=841.89;
+    const r = await renderJpegs(cfg.dpi, cfg.jpeg, list, cfg.onPage);
+    return await pdfFromJpegs(r.per);
+  }
+  /* 各ページを細かさ dpi で描いて JPEG にする（報告書ごとの JPEG の並びを返す）。
+     描いた JPEG を取っておくと、分ける時に描き直さずに済む（2026-12-08 本物に近い大きさの試験で、同じ物を3回描いていたため）。
+     stopIf(ここまでの大きさ, 描いた件数, 全部の件数) が true を返したら、そこで止める */
+  async function renderJpegs(dpi, jpeg, list, onPage, stopIf){
     const pdfjsLib = await loadPdfjs();
-    for(const it of list){
+    const per = []; let total = 0;
+    for(const [k, it] of list.entries()){
       const doc = await pdfjsLib.getDocument({ data: it.bytes.slice(0) }).promise;  // sliceで原本ArrayBufferを守る
+      const arr = [];
       try{
         for(let pn=1; pn<=doc.numPages; pn++){
           const page = await doc.getPage(pn);
-          const vp = page.getViewport({ scale: cfg.dpi/72 });
+          const vp = page.getViewport({ scale: dpi/72 });
           const canvas = document.createElement('canvas');
           canvas.width  = Math.max(1, Math.round(vp.width));
           canvas.height = Math.max(1, Math.round(vp.height));
           // 6系からは canvas をそのまま渡す書き方。白背景（透過対策）は background で指定
           await page.render({ canvas, viewport:vp, background:'#fff' }).promise;
-          const jpg = await out.embedJpg(dataURLtoU8(canvas.toDataURL('image/jpeg', cfg.jpeg)));
-          out.addPage([A4W, A4H]).drawImage(jpg, { x:0, y:0, width:A4W, height:A4H });
+          const u = dataURLtoU8(canvas.toDataURL('image/jpeg', jpeg));
+          canvas.width = canvas.height = 0;              // 描いた絵の場所をすぐ返す（何十ページも続くため）
+          arr.push(u); total += u.length;
+          if(page.cleanup) page.cleanup();
         }
       } finally { if(doc.cleanup) doc.cleanup(); if(doc.destroy) doc.destroy(); }
+      per.push(arr);
+      if(onPage) onPage(k+1, list.length);
+      if(stopIf && k+1<list.length && stopIf(total, k+1, list.length)) return { per, total, stopped:true };
+    }
+    return { per, total, stopped:false };
+  }
+  async function pdfFromJpegs(per){
+    const out = await PDFLib.PDFDocument.create();
+    const A4W=595.28, A4H=841.89;
+    for(const arr of per) for(const u of arr){
+      const jpg = await out.embedJpg(u);
+      out.addPage([A4W, A4H]).drawImage(jpg, { x:0, y:0, width:A4W, height:A4H });
     }
     return out;
   }
@@ -2257,7 +2490,1137 @@
   // 画面に出す名前の無害化。引用符も変換し、名前に " や ' が入っていても画面の部品の中に入り込めないようにする（2026-10-30）
   function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+  /* ================================================================
+     ホーム・設定・記録のファイル・まだ決まっていない物件の窓（2026-12-08 画面の作り直し。設計書_まとめツール_画面の作り直し_2026-12-08.md）
+     中身の決まり（表記ゆれ・前半後半・出し忘れ・重複よけ・記録・圧縮）は今の関数をそのまま使う。
+     ホームはドライブの月フォルダを「名前だけ」見て（中身は読まない）、今の makeGroup を名前だけの報告書で動かして状態を出す。
+     PDFを作る時だけ中身を読み、今の buildGroups・saveOne・recordSaved・keepOriginals を通す。
+     「手で作る（予備）」と同じ変数（items・targetYM…）を使うので、ホームが使う間は手で作る側の中身を預かって（borrowState）、終わったら戻す
+     ================================================================ */
+  const LS_DUP = 'must_dup_pick', LS_SET = 'must_settings', LS_PC = 'must_pc_id';
+  // 同じ物件・同じ清掃日が2つ以上の時の答え { YYYYMM: { '物件|YYYYMMDD': { a:'new'|'both', t, n } } }
+  let dupPick = (()=>{ try{ return JSON.parse(localStorage.getItem(LS_DUP)) || {}; }catch(e){ return {}; } })();
+  function normSettings(s){ s = s || {}; return { q:['auto','hi','std','mid','lite'].includes(s.q) ? s.q : 'auto', capMB:(+s.capMB>0 ? +s.capMB : 18) }; }
+  let settings = (()=>{ try{ return normSettings(JSON.parse(localStorage.getItem(LS_SET))); }catch(e){ return normSettings(null); } })();
+  const Q_LABEL = { auto:'自動', hi:'高画質・無劣化', std:'標準 200DPI', mid:'170DPI', lite:'軽量 130DPI' };
+
+  /* ===== 画面の切り替え（同じページの中で表示を切り替えるだけ。URL は変えない） ===== */
+  var curView = 'home', lastView = 'home';
+  function showView(v){
+    if(v==='home' && !canPickDir) v = 'manual';
+    // ホームで作っている間は「手で作る」へ行かせない（手で作る側の入れ物を、作っている物が借りているため。2026-12-08 点検）
+    if(v==='manual' && canPickDir && home && home.busy) return;
+    if(v!=='home') closeInspect(false);
+    if(v!=='settings') lastView = v;
+    curView = v;
+    document.getElementById('viewHome').style.display = v==='home' ? '' : 'none';
+    document.getElementById('viewManual').style.display = v==='manual' ? '' : 'none';
+    document.getElementById('viewSettings').style.display = v==='settings' ? '' : 'none';
+    document.getElementById('tbSet').classList.toggle('on', v==='settings');
+    document.getElementById('manualBack').style.display = canPickDir ? '' : 'none';
+    if(v==='settings') renderSettings();
+    if(v==='home') renderHome();
+    window.scrollTo(0,0);
+  }
+  function toggleSettings(){ showView(curView==='settings' ? lastView : 'settings'); }
+  function renderSettings(){
+    document.getElementById('stSrc').textContent = srcDirHandle ? '📁 '+srcDirHandle.name : '未設定';
+    document.getElementById('stOut').textContent = outDirHandle ? '📁 '+outDirHandle.name : '未設定';
+    const ow = document.getElementById('stOutWarn'); ow.textContent = outWarn; ow.style.display = outWarn ? '' : 'none';
+    document.getElementById('stQ').value = settings.q;
+    document.getElementById('stCap').value = settings.capMB;
+  }
+  function setSetting(k, v){
+    if(k==='capMB' && !(+v>0)){ renderSettings(); return; }
+    settings = normSettings({ ...settings, [k]: k==='capMB' ? +v : v });
+    persist(LS_SET, settings);
+    renderSettings(); renderHome();
+  }
+
+  /* ===== 記録のファイル（ドライブの根フォルダの直下「_まとめの記録.json」） ===== */
+  const REC_FILE = '_まとめの記録.json', REC_BROKEN = '_まとめの記録_こわれた分';
+  function pcId(){
+    try{ let v = localStorage.getItem(LS_PC); if(!v){ v = 'pc-'+Math.random().toString(36).slice(2,10); localStorage.setItem(LS_PC, v); } return v; }
+    catch(e){ return 'pc-?'; }
+  }
+  // キー名は本番の名前（検証用ページの PV3_ は localStorage の中だけ）
+  function recData(){
+    return { must_property_map:propMap, must_property_freq:freqMap, must_property_alias:aliasMap, must_property_alias_name:aliasName,
+             must_client_style:clientStyle, must_h1_sent:h1Sent, must_round_done:roundDone, must_sent_log:sentLog,
+             must_legacy_cut:legacyCut, must_dup_pick:dupPick, must_settings:settings };
+  }
+  function recApply(k, v){
+    switch(k){
+      case 'must_property_map': propMap = v; break;
+      case 'must_property_freq': freqMap = v; break;
+      case 'must_property_alias': aliasMap = v; break;
+      case 'must_property_alias_name': aliasName = v; break;
+      case 'must_client_style': clientStyle = v; break;
+      case 'must_h1_sent': h1Sent = v; break;
+      case 'must_round_done': roundDone = v; break;
+      case 'must_legacy_cut': legacyCut = v; break;
+      case 'must_dup_pick': dupPick = v; break;
+      case 'must_settings': settings = v = normSettings(v); break;
+      default: return;
+    }
+    try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){}
+  }
+  // 登録の類はファイルの方を採る。must_sent_log だけは手元と合わせる（files・out は t の新しい方、cl は h1・h2 それぞれ新しい方）
+  function recMerge(d){
+    const isObj = v => !!v && typeof v==='object' && !Array.isArray(v);
+    ['must_property_map','must_property_freq','must_property_alias','must_property_alias_name','must_client_style',
+     'must_h1_sent','must_round_done','must_legacy_cut','must_dup_pick','must_settings'].forEach(k=>{ if(isObj(d[k])) recApply(k, d[k]); });
+    if(isObj(d.must_sent_log)){ sentLog = mergeLog(sentLog, d.must_sent_log); try{ localStorage.setItem(LS_LOG, JSON.stringify(sentLog)); }catch(e){} }
+  }
+  function mergeLog(a, b){
+    const out = JSON.parse(JSON.stringify(a || {}));
+    Object.keys(b || {}).forEach(ym=>{
+      const x = out[ym] = out[ym] || {}, y = b[ym] || {};
+      ['files','out'].forEach(k=>{
+        const xa = x[k] = x[k] || {};
+        Object.entries(y[k] || {}).forEach(([n,v])=>{ if(v && (!xa[n] || (v.t||0) > (xa[n].t||0))) xa[n] = v; });
+      });
+      const xc = x.cl = x.cl || {};
+      Object.entries(y.cl || {}).forEach(([c,v])=>{
+        const o = xc[c] = xc[c] || {};
+        ['h1','h2'].forEach(h=>{ if(v && v[h] && (!o[h] || v[h] > o[h])) o[h] = v[h]; });
+      });
+    });
+    return out;
+  }
+  /* 書く前に、よそのPCがファイルを書きかえていたら合わせる（2026-12-08 点検で見つけた：開いたままの PC が、
+     あとから別の PC が書いた「作った」記録を、手元の古い物で黙って消していた）。
+     前に読んだ・書いた中身（_rec.base）をもとに、手元で変えた所は手元、変えていない所はファイルの方を採る。
+     両方で変えた所は、今書こうとしている手元の方。must_sent_log は読む時と同じ決まりで合わせる（消さない） */
+  const REC_DEPTH = { must_property_map:1, must_property_freq:1, must_property_alias:1, must_property_alias_name:1, must_client_style:1,
+                      must_legacy_cut:1, must_settings:1, must_h1_sent:2, must_round_done:2, must_dup_pick:2 };
+  function merge3(b, l, f, depth){
+    const isO = v=>!!v && typeof v==='object' && !Array.isArray(v);
+    if(!isO(f)) return l;
+    if(!isO(l)) return f;
+    if(!isO(b)) b = {};
+    const out = {};
+    new Set([...Object.keys(b), ...Object.keys(l), ...Object.keys(f)]).forEach(k=>{
+      const bv = JSON.stringify(b[k]), lv = JSON.stringify(l[k]), fv = JSON.stringify(f[k]);
+      let v;
+      if(lv===bv) v = f[k];                                 // 手元は変えていない → ファイルの方
+      else if(fv===bv || fv===lv) v = l[k];                 // ファイルは変わっていない → 手元の方
+      else if(depth>1 && isO(l[k]) && isO(f[k])) v = merge3(b[k], l[k], f[k], depth-1);
+      else v = l[k];
+      if(v!==undefined) out[k] = v;
+    });
+    return out;
+  }
+  function recBaseOf(data){ const o = {}; Object.keys(REC_DEPTH).forEach(k=>{ o[k] = data[k]; }); return JSON.stringify(o); }
+  function recSaveBase(t, data){
+    _rec.seenT = t; _rec.base = recBaseOf(data);
+    try{ localStorage.setItem('must_rec_base', JSON.stringify({ t, base:_rec.base })); }catch(e){}
+  }
+  function recMerge3(d){
+    const base = _rec.base ? JSON.parse(_rec.base) : {}, local = recData();
+    let changed = false;
+    Object.keys(REC_DEPTH).forEach(k=>{
+      if(!d[k] || typeof d[k]!=='object') return;
+      const m = merge3(base[k], local[k], d[k], REC_DEPTH[k]);
+      if(JSON.stringify(m)!==JSON.stringify(local[k])){ recApply(k, m); changed = true; }
+    });
+    if(d.must_sent_log && typeof d.must_sent_log==='object'){
+      const m = mergeLog(sentLog, d.must_sent_log);
+      if(JSON.stringify(m)!==JSON.stringify(sentLog)){ sentLog = m; try{ localStorage.setItem(LS_LOG, JSON.stringify(sentLog)); }catch(e){} changed = true; }
+    }
+    return changed;
+  }
+  function recRoot(){ return (srcDirHandle && !isMonthDir(srcDirHandle)) ? srcDirHandle : null; }
+  function scheduleRecordsWrite(){
+    _rec.dirty = true;
+    if(!_rec.ready) return;                            // ファイルを読む前は書かない（よそのPCの記録を手元の古い物で消さないため）
+    clearTimeout(_rec.timer);
+    _rec.timer = setTimeout(()=>{ _rec.timer = null; recordsWrite(); }, 1000);   // 続けて何度も呼ばれるので、1秒まとめてから1回
+  }
+  async function recordsWrite(){
+    if(_rec.writing){ _rec.again = true; return _rec.writing; }
+    const root = recRoot();
+    if(!root || !_rec.ready) return;
+    _rec.dirty = false;
+    const run = (async()=>{
+      let ok = false;
+      try{
+        if((await root.queryPermission({mode:'readwrite'}))==='granted'){
+          // 書く前に読み直す。前に読んだ・書いた時から変わっていたら（よその PC が書いた）、合わせてから書く
+          let cur = null, txt = null;
+          try{ txt = await (await (await root.getFileHandle(REC_FILE)).getFile()).text(); }catch(e){}
+          if(txt!=null){ try{ cur = JSON.parse(txt); }catch(e){ cur = null; } }
+          if(cur && cur.data && typeof cur.data==='object' && !Array.isArray(cur.data)){
+            if(cur.t!==_rec.seenT && recMerge3(cur.data)) _rec.mergedOther = true;
+          }else if(txt!=null && txt.trim()){
+            if(!await recordsKeepBroken(root, txt)) throw new Error('keep');   // 壊れていたら残してから書く（残せない時は書かない）
+            _rec.broken = true; renderHomeNotes();
+          }
+          const t = Date.now(), data = recData();
+          const w = await (await root.getFileHandle(REC_FILE, {create:true})).createWritable();
+          await w.write(new Blob([JSON.stringify({ v:1, t, by:pcId(), data })], {type:'application/json'}));
+          await w.close(); ok = true;
+          recSaveBase(t, data);
+        }
+      }catch(e){}
+      if(!ok) _rec.dirty = true;                       // 次に記録が変わった時にもう一度書く
+      const changed = _rec.failed !== !ok;
+      _rec.failed = !ok;
+      if(changed) renderHomeNotes();
+      if(_rec.mergedOther && !home.busy && !saving){ _rec.mergedOther = false; renderAll(); }   // よその PC の「作った」を画面にも出す
+    })();
+    _rec.writing = run;
+    try{ await run; }finally{ _rec.writing = null; }
+    if(_rec.again){ _rec.again = false; await recordsWrite(); }
+  }
+  // 待っている書き込みを今すぐ済ませる（ファイルを読む前に。書く前に読むと、手元の新しい記録をファイルの古い物で消してしまう）
+  async function recordsFlush(){
+    if(_rec.timer){ clearTimeout(_rec.timer); _rec.timer = null; await recordsWrite(); }
+    while(_rec.writing){ await _rec.writing; }
+  }
+  async function recordsLoad(){
+    const root = recRoot();
+    if(!root) return;
+    let txt = null, exists = true;
+    try{ txt = await (await (await root.getFileHandle(REC_FILE)).getFile()).text(); }
+    catch(e){ if(e && e.name==='NotFoundError') exists = false; else return; }    // 読めない（許可など）時は、手元のまま。ファイルへも書かない
+    _rec.broken = false;
+    if(exists){
+      let obj = null;
+      try{ obj = JSON.parse(txt); }catch(e){}
+      if(obj && typeof obj==='object' && obj.data && typeof obj.data==='object' && !Array.isArray(obj.data)){
+        // 前に合わせた中身が手元にある時は、この PC で書き損ねた変更（閉じる直前の登録など）を残して合わせる。無い時は今までどおりファイルの方を採る
+        if(_rec.base) recMerge3(obj.data); else recMerge(obj.data);
+        _rec.seenT = obj.t;
+      }
+      else{
+        _rec.broken = true;                            // 壊れている → 別の名前で残してから、手元の記録で書き直す
+        if(!await recordsKeepBroken(root, txt)){ renderHomeNotes(); return; }   // 残せない時は上書きもしない
+      }
+    }
+    _rec.ready = true;
+    await recordsWrite();                              // ファイルが無い時は手元の物を書き出す。合わせた時は合わせた物を書く
+  }
+  async function recordsKeepBroken(root, txt){
+    try{
+      let name = REC_BROKEN+'.json';
+      try{ await root.getFileHandle(name); const d = new Date(); name = `${REC_BROKEN}_${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`; }catch(e){}
+      const w = await (await root.getFileHandle(name, {create:true})).createWritable();
+      await w.write(new Blob([txt || ''], {type:'application/json'})); await w.close();
+      return true;
+    }catch(e){ return false; }
+  }
+
+  /* ===== 手で作る側の中身を預かる（ホームが items などを使う間） ===== */
+  let _stash = null;
+  function borrowState(){
+    if(_stash) return;
+    _stash = { items, targetYM, roundHalf, monthTouched, roundTouched, addMode, addNo, savedSig, curSort, undoList,
+               forceIn:[...forceIn], openGroups:[...openGroups], openSkip:[...openSkip] };
+    items = []; addNo = {}; savedSig = {}; undoList = []; forceIn.clear(); openGroups.clear(); openSkip.clear();
+  }
+  function returnState(){
+    if(!_stash) return;
+    const s = _stash; _stash = null;
+    ({ items, targetYM, roundHalf, monthTouched, roundTouched, addMode, addNo, savedSig, curSort, undoList } = s);
+    forceIn.clear(); s.forceIn.forEach(x=>forceIn.add(x));
+    openGroups.clear(); s.openGroups.forEach(x=>openGroups.add(x));
+    openSkip.clear(); s.openSkip.forEach(x=>openSkip.add(x));
+    renderAll();
+  }
+  // 名前だけの報告書で、今の makeGroup などを動かす（手で作る側の中身は、終わったらそのまま戻す）
+  function withVirtual(list, ym, half, fn){
+    const s = { items, targetYM, roundHalf, addMode, fi:[...forceIn] };
+    items = list; targetYM = ym; roundHalf = half; addMode = false; forceIn.clear();
+    try{ return fn(); }
+    finally{ items = s.items; targetYM = s.targetYM; roundHalf = s.roundHalf; addMode = s.addMode; forceIn.clear(); s.fi.forEach(x=>forceIn.add(x)); }
+  }
+
+  /* ===== ホームの状態 ===== */
+  var home = { ym:'', half:'h1', startYM:'', startHalf:'h1', touched:false, booted:false, scans:{}, at:0, perm:null, busy:false,
+               err:{}, live:{}, insp:null, model:null, mi:{}, status:null, progress:'', cmp:{} };
+  var _miMemo = {};
+  let homeSkip = new Set();                            // 「取り込まない」と答えた物件（この画面を開いている間だけ。今の除外と同じ）
+  let _dupSame = {};                                   // 大きさが同じ2つを読んでくらべた結果（名前・大きさ・時刻 → 中身まで同じか）
+  let _homeSeq = 0;
+  const WD = '日月火水木金土';
+  const sameDay = (a,b)=>{ const x=new Date(a), y=new Date(b); return x.getFullYear()===y.getFullYear() && x.getMonth()===y.getMonth() && x.getDate()===y.getDate(); };
+  const fmtHM = t=>{ const d=new Date(t); return `${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  const fmtWhen = t=> sameDay(t, Date.now()) ? fmtHM(t) : `${fmtMD(t)} ${fmtHM(t)}`;
+  const halfName = (ym, half)=> ymLabel(ym) + (half==='h1' ? '前半分' : '後半分');
+  const subLabel = (ym, half)=> ymLabel(ym) + (half==='h1' ? '前半分' : '後半分・月1回分');
+  const ja = (a,b)=> a.localeCompare(b,'ja');
+  const dupSig = list=> list.map(x=>x.name+':'+x.size+':'+x.lm).sort().join('|');
+
+  /* 対象の月・提出は今の pickStartRound で決める（手で作る側の選びは変えない）。
+     ただし前半分を作ったその日のうちは、前半分を出したままにする（「作りました」が見えていた方が安心なため） */
+  function homeStart(){
+    const keep = { targetYM, roundHalf, startYM, startHalf };
+    pickStartRound();
+    let ym = startYM, half = startHalf;
+    ({ targetYM, roundHalf, startYM, startHalf } = keep);
+    const cur = thisYM(), h1 = (roundDone[cur]||{}).h1;
+    home.keptH1 = false;
+    if(ym===cur && half==='h2' && h1 && sameDay(h1, Date.now())){ half = 'h1'; home.keptH1 = true; }
+    if(isMonthDir(srcDirHandle)){ const m = String(monthNum(srcDirHandle.name)); if(m!==ym){ ym = m; half = 'h2'; } }
+    home.startYM = ym; home.startHalf = half;
+    if(!home.touched){ home.ym = ym; home.half = half; }
+  }
+  function setHomeTarget(ym, half, reset){
+    if(home.busy) return;                              // 作っている途中は切り替えない（作っている提出と画面がずれないように）
+    closeInspect(false);
+    home.ym = ym; home.half = half; home.touched = !reset; home.status = null; home.err = {}; home.cmp = {};
+    document.getElementById('hmOther').style.display = 'none';
+    window.scrollTo(0,0);
+    if(home.perm && !home.scans[ym]) return refreshHome();
+    if(home.model) homeCompute();
+    renderHome();
+  }
+  function toggleOther(){
+    if(home.busy) return;
+    const o = document.getElementById('hmOther'), show = o.style.display==='none';
+    if(show){
+      const s = document.getElementById('hmOtherMonth');
+      let ym = thisYM(), h = '';
+      for(let i=0;i<=12;i++){ h += `<option value="${ym}">${ymLabel(ym)}</option>`; ym = shiftYM(ym,-1); }
+      s.innerHTML = h; s.value = home.ym;
+    }
+    o.style.display = show ? '' : 'none';
+  }
+  function pickOther(h){ setHomeTarget(document.getElementById('hmOtherMonth').value, h); }
+
+  /* ホームを作り直す。読む許可がある時だけドライブを名前だけ見る（許可を求める窓は、ボタンを押した時にしか出さない）。
+     opts.records … 記録のファイルも読む（開いた時・「確かめる」を押した時） */
+  async function refreshHome(opts={}){
+    const seq = ++_homeSeq;
+    home.booted = true;
+    let perm = null;
+    if(srcDirHandle){ try{ perm = (await srcDirHandle.queryPermission({mode:'read'}))==='granted'; }catch(e){ perm = false; } }
+    if(perm && opts.records){ await recordsFlush(); await recordsLoad(); renderAll(); }
+    homeStart();
+    await refreshBoard();
+    const scans = {};
+    if(perm){
+      Object.assign(scans, boardScan);
+      if(!scans[home.ym]){ const sc = await scanMonth(home.ym); if(sc.has) scans[home.ym] = sc; }
+      await checkSameDups(scans);
+    }
+    if(seq!==_homeSeq) return;
+    home.perm = perm; home.scans = scans; if(perm) home.at = Date.now();
+    // 前半分を今日作ったので前半分を出したままにしている時でも、後半分に作れる物があれば後半分を出す
+    // （2026-12-08 点検：月末に送り直しで前半分を作り直すと、ホームが前半分に戻り、後半分の大きなボタンが消えていた）
+    if(home.keptH1 && !home.touched && perm){
+      _miMemo = {};
+      if(computeRows(mi(home.ym), 'h2').some(r=>!r.each && r.inc.length>0 && ['ready','changed','dup'].includes(r.state))){ home.half = home.startHalf = 'h2'; }
+    }
+    homeCompute(); renderHome();
+  }
+  function nameRecs(all){
+    return all.map(x=>{ const np = nameToProp(x.name); return { x, prop: np.date ? canonProp(np.prop) : np.prop, date:np.date }; });
+  }
+  // 大きさが同じ2つ以上は、名前だけでは分からないので、その時だけ先に読んでくらべる
+  async function checkSameDups(scans){
+    for(const ym of Object.keys(scans)){
+      const by = {};
+      nameRecs(scans[ym].all).forEach(r=>{ if(r.date) (by[r.prop+'|'+r.date] = by[r.prop+'|'+r.date] || []).push(r.x); });
+      for(const list of Object.values(by)){
+        if(list.length<2 || !list.every(x=>x.size===list[0].size)) continue;
+        const sig = dupSig(list);
+        if(sig in _dupSame) continue;
+        let same = false;
+        try{
+          const a = await list[0].file.arrayBuffer(); same = true;
+          for(const x of list.slice(1)){ if(!sameBytes(a, await x.file.arrayBuffer())){ same = false; break; } }
+        }catch(e){ same = false; }
+        _dupSame[sig] = same;
+      }
+    }
+  }
+  function mi(ym){ return _miMemo[ym] || (_miMemo[ym] = monthInfo(ym)); }
+  /* 1か月分の名前だけの報告書。入れたか（rec）は classifyScan と同じ決まり（同じ名前・同じ大きさの記録／記録を始める前の区切り） */
+  function monthInfo(ym){
+    const sc = home.scans[ym], all = sc ? sc.all : [];
+    const log = sentLog[ym]||{}, files = log.files||{}, cut = legacyCut[ym];
+    const recs = nameRecs(all).map(({x, prop, date})=>{
+      const np = nameToProp(x.name), r = files[x.name];
+      return { name:x.name, size:x.size, lm:x.lm, file:x.file, dir:x.dir, raw:np.prop, prop, date, no:np.no, ym,
+               client: date ? lookupClient(prop) : null,
+               rec: !!((r && r.s===x.size) || (cut!=null && x.lm<=cut)) };
+    });
+    // 同じ物件・同じ清掃日が2つ以上（1件ずつの取引先は、元のまま写すだけなので聞かない）
+    const by = {}, sets = [], drop = new Set();
+    recs.forEach(r=>{ if(r.date && r.client && clientStyle[r.client]!=='each') (by[r.prop+'|'+r.date] = by[r.prop+'|'+r.date] || []).push(r); });
+    Object.values(by).filter(l=>l.length>1).forEach(list=>{
+      list.sort((a,b)=>a.lm-b.lm || a.no-b.no);
+      const key = list[0].prop+'|'+list[0].date, pick = (dupPick[ym]||{})[key];
+      let state;
+      if(_dupSame[dupSig(list)]===true) state = 'same';                                   // 中身までまったく同じ → 聞かずに1つ
+      else if(pick && pick.n===list.length && (pick.a==='new' || pick.a==='both')) state = pick.a;   // 数が増えたら聞き直す
+      else if(list.every(r=>r.rec)) state = 'done';                                         // どれももう入れてある
+      else state = 'ask';
+      if(state==='same'){ const keep = list.find(r=>r.rec) || list[list.length-1]; list.forEach(r=>{ if(r!==keep) drop.add(r.name); }); }
+      else if(state==='new') list.slice(0,-1).forEach(r=>drop.add(r.name));               // 送り直し：一番新しく届いた1つだけ
+      else if(state==='ask') list.forEach(r=>drop.add(r.name));                            // 答える前は、どちらも使わない
+      const recd = list.find(r=>r.rec), rr = recd && files[recd.name];
+      sets.push({ ym, key, prop:list[0].prop, date:list[0].date, client:list[0].client, list, state,
+                  made:!!recd, half: rr && rr.r==='h1' ? 'h1' : 'h2' });
+    });
+    const vitems = recs.filter(r=>r.date && r.client && !drop.has(r.name)).map((r,k)=>({ ...r, id:k+1, bytes:null }));
+    return { ym, sc, recs, sets, drop, vitems };
+  }
+  function groupsFor(info, c, style, half){
+    const m = +info.ym.slice(4,6);
+    return withVirtual(info.vitems, info.ym, half, ()=>{
+      const gs = style==='m1' ? [makeGroup(c,'m1','h',m), makeGroup(c,'m1','m',m)] : [makeGroup(c, style, null, m)];
+      return gs.filter(g=>!g.part || g.total>0 || g.missing.length>0);
+    });
+  }
+  // そのPDF（名前）を作った記録。大きくて分けた時（_その1…）も見る。記録を始める前の月は、前半／後半を保存した時刻で見る
+  function madeInfo(ym, half, c, fileName){
+    const out = (sentLog[ym]||{}).out || {};
+    const base = fileName.replace(/\.pdf$/i,''), single = out[fileName];
+    const parts = Object.keys(out).filter(n=>n.startsWith(base+'_その') && /_その\d+\.pdf$/.test(n)).map(n=>out[n]);
+    const pt = parts.length ? Math.max(...parts.map(p=>p.t||0)) : 0;
+    if(parts.length && pt >= (single ? single.t||0 : 0)){
+      const ps = parts.filter(p=>(p.t||0) >= pt-3600000);
+      return { t:pt, n:ps.reduce((s,p)=>s+(p.n||0),0), s:ps.reduce((s,p)=>s+(p.s||0),0), d:Math.min(...ps.map(p=>p.d||200)), k:ps.length, leftover:!!single };
+    }
+    if(single) return { t:single.t, n:single.n, s:single.s, d:single.d, k:1 };
+    const cl = ((sentLog[ym]||{}).cl||{})[c];
+    if(cl && cl[half]) return { t:cl[half] };
+    if(half==='h2' && legacyCut[ym]!=null) return { t:legacyCut[ym], legacy:true };
+    if(half==='h1' && (h1Sent[ym]||{})[c] && (roundDone[ym]||{}).h1) return { t:roundDone[ym].h1, legacy:true };
+    return null;
+  }
+  /* 対象の提出の、取引先ごとの行（1社1行。「前半・後半＋月1回は別」の取引先は2つに分かれる時だけ2行） */
+  function computeRows(info, half){
+    const ym = info.ym, rows = [];
+    const names = [...new Set(clientList().concat(info.vitems.map(v=>v.client)))].sort(ja);
+    names.forEach(c=>{
+      const style = clientStyle[c] || null;
+      if(style==='each'){ const r = eachRow(info, c, half); if(r) rows.push(r); return; }
+      const gs = groupsFor(info, c, style, half);
+      gs.forEach(g=>{
+        if(g.later) return;                                                 // 月1回・ひと月分は後半の提出で作る
+        const inc = g.inc.map(i=>info.vitems[i]);
+        const row = { key:g.key, c, part:gs.length>1 ? g.part : null, ym, half, style, fileName:g.fileName, inc, missing:g.missing, unrec:[], dups:[] };
+        if(!style){ if(inc.length){ row.state = 'style'; rows.push(row); } return; }
+        if(!inc.length && !g.missing.length) return;
+        const h1rec = new Set(half==='h1' ? ((h1Sent[ym]||{})[c]||[]) : []);
+        row.unrec = inc.filter(v=>!(v.rec || sentKeys(v).some(k=>h1rec.has(k))));
+        row.dups = info.sets.filter(s=>s.client===c && s.state==='ask' && (!g.part || (g.part==='m')===(lookupFreq(s.prop)==='1')));
+        row.made = madeInfo(ym, half, c, g.fileName);
+        row.state = row.dups.length ? 'dup' : row.made ? (row.unrec.length ? 'changed' : 'made')
+                  : !inc.length ? 'none' : !g.missing.length ? 'ready' : 'wait';
+        rows.push(row);
+      });
+    });
+    // 並びは見本どおり、作れる物を上に（そろった → 増えた → 答えが要る → まだ → 届いていない → 作った）。同じ所は名前の順
+    // （2026-12-08 点検：名前の順だけだと、10社の中でそろった取引先が下に散らばっていた）
+    const RANK = { ready:0, changed:1, dup:2, style:3, wait:4, none:5, made:6 };
+    return rows.map((r,k)=>({ r, k })).sort((a,b)=>(RANK[a.r.state]??9)-(RANK[b.r.state]??9) || a.k-b.k).map(x=>x.r);
+  }
+  // 1件ずつ（まとめない）の取引先の行。その月に届いた物（前半・後半の区別なし）と、前の月に遅れて届いた物を写す
+  function eachRow(info, c, half){
+    const ym = info.ym;
+    const mine = info.recs.filter(r=>r.client===c && r.date);
+    const fresh = mine.filter(r=>!r.rec);
+    const older = [];
+    Object.keys(home.scans).filter(y=>y<ym).sort().forEach(y=>mi(y).recs.forEach(r=>{ if(r.client===c && r.date && !r.rec) older.push(r); }));
+    const missing = half==='h2' ? ((groupsFor(info, c, 'each', 'h2')[0]||{}).missing || []) : [];   // 出し忘れは後半・月末の時だけ
+    if(!mine.length && !older.length && !missing.length) return null;
+    const ts = Object.values((sentLog[ym]||{}).files||{}).filter(v=>v && v.c===c && v.r==='each').map(v=>v.t);
+    const row = { key:c, c, part:null, ym, half, style:'each', each:true, mine, fresh, older, missing, copy:fresh.concat(older),
+                  inc:[], unrec:[], dups:[], madeT: ts.length ? Math.max(...ts) : 0 };
+    row.state = row.copy.length ? 'ready' : mine.length ? 'made' : 'none';
+    return row;
+  }
+  function computeAttn(m){
+    const attn = [], yms = Object.keys(home.scans).sort().reverse();
+    // 1. 前の月・前の提出で、作ったあとに届いた報告書（今の「遅れた分」）
+    yms.forEach(ym=>{
+      if(ym===m.ym && m.half==='h2') return;                               // 今の提出の分は、取引先の行に出す
+      const inf = mi(ym);
+      const late = classifyScan(home.scans[ym]).late.filter(x=>x.client && clientStyle[x.client]!=='each' && !inf.drop.has(x.name));
+      if(late.length) attn.push({ kind:'late', ym, list:late });
+    });
+    // 2. 前の月・前の提出で、まだ作っていない取引先（作り忘れ）
+    const fg = yms.filter(ym=>ym<m.ym).map(ym=>[ym,'h2']);
+    if(m.half==='h2') fg.push([m.ym,'h1']);           // 古い提出から順に
+    fg.forEach(([ym,h])=>{
+      const cs = [...new Set(computeRows(mi(ym), h).filter(r=>!r.each && (r.state==='ready' || r.state==='wait')).map(r=>r.c))];
+      if(cs.length) attn.push({ kind:'forgot', ym, half:h, clients:cs });
+    });
+    // 3. 同じ物件・同じ清掃日の報告書が2つ以上
+    yms.forEach(ym=>mi(ym).sets.filter(s=>s.state==='ask').forEach(s=>attn.push({ kind:'dup', set:s })));
+    // 4. 清掃日が読み取れない報告書（名前から日付が取れない物）
+    const nd = mi(m.ym).recs.filter(r=>!r.date && !r.rec);
+    if(nd.length) attn.push({ kind:'nodate', ym:m.ym, list:nd });
+    return attn;
+  }
+  // 取引先がまだ決まっていない物件。今の提出の月と、締めた月に遅れて届いた分
+  function computeUnreg(m){
+    const by = {};
+    Object.keys(home.scans).forEach(ym=>{
+      if(ym!==m.ym){
+        const log = sentLog[ym]||{};
+        if(!(legacyCut[ym]!=null || Object.values(log.cl||{}).some(v=>v && v.h2))) return;
+      }
+      mi(ym).recs.forEach(r=>{ if(r.date && r.client===null && !r.rec && !homeSkip.has(r.prop)) (by[r.prop] = by[r.prop] || []).push(r); });
+    });
+    return Object.keys(by).sort(ja).map(p=>({ prop:p, files:by[p].sort((a,b)=>(a.date).localeCompare(b.date) || a.lm-b.lm) }));
+  }
+  // 作り終えた分（前の提出・前の月。半年分まで）
+  function computeDone(m){
+    const out = [], cur = thisYM();
+    for(let k=0;k<6;k++){
+      const ym = shiftYM(cur, -k);
+      ['h2','h1'].forEach(h=>{
+        if(ym===m.ym && h===m.half) return;
+        const cl = (sentLog[ym]||{}).cl || {};
+        const cs = Object.keys(cl).filter(c=>cl[c] && cl[c][h]);
+        let t = cs.length ? Math.max(...cs.map(c=>cl[c][h])) : 0, n = cs.length;
+        if(!t){
+          if(h==='h2' && legacyCut[ym]!=null) t = legacyCut[ym];
+          else if((roundDone[ym]||{})[h]) t = roundDone[ym][h];
+          if(h==='h1') n = Object.keys(h1Sent[ym]||{}).length;
+        }
+        if(t) out.push({ ym, half:h, n, t });
+      });
+    }
+    return out;
+  }
+  function homeCompute(){
+    _miMemo = {};
+    const m = { ym:home.ym, half:home.half };
+    m.rows = computeRows(mi(m.ym), m.half);
+    m.attn = computeAttn(m);
+    m.unreg = computeUnreg(m);
+    m.done = computeDone(m);
+    m.targets = m.rows.filter(r=>r.state==='ready');
+    home.model = m; home.mi = _miMemo;
+  }
+  function renderHomeSoft(){
+    if(!home) return;
+    if(home.model) homeCompute();
+    renderHome();
+    if(curView==='settings') renderSettings();
+  }
+
+  /* ===== ホームを描く ===== */
+  function renderHomeNotes(){
+    const el = document.getElementById('hmNotes'); if(!el) return;
+    const n = [];
+    if(_rec.failed) n.push('記録をドライブに書けませんでした（この PC の中には残っています）');
+    if(_rec.broken) n.push(`ドライブの記録が読めなかったので、この PC の記録で続けます（読めなかった分は「${REC_BROKEN}」に残しました）`);
+    el.innerHTML = n.map(t=>`<p class="hm-note">${esc(t)}</p>`).join('');
+  }
+  function renderProgress(){
+    const b = document.getElementById('hmBig');
+    if(b && home.busy){ b.disabled = true; b.textContent = home.progress || '作っています…'; }
+  }
+  function cmpHTML(key){
+    const l = home.cmp[key]; if(!l || !l.length) return '';
+    return `<div class="hm-cmp">`+l.map(p=>`<figure><img src="${p.src}" alt=""><figcaption>${esc(p.name)}（${fmtWhen(p.lm)}）</figcaption></figure>`).join('')+`</div>`;
+  }
+  function renderHome(){
+    if(!home || !document.getElementById('hmToday')) return;
+    const now = new Date();
+    const isStart = home.ym===home.startYM && home.half===home.startHalf;
+    let t = `<b>${now.getMonth()+1}月${now.getDate()}日（${WD[now.getDay()]}）</b>　`;
+    if(home.ym){
+      t += `${isStart ? 'いま作れるのは' : 'いま見ているのは'} <b>${esc(subLabel(home.ym, home.half))}</b> です`;
+      if(home.perm && home.at) t += `（ドライブを ${fmtHM(home.at)} に確かめました）`;
+      if(!isStart && home.startYM) t += `　<button class="hm-link" onclick="setHomeTarget(home.startYM, home.startHalf, true)"${home.busy ? ' disabled' : ''}>今の提出に戻る</button>`;
+    }
+    document.getElementById('hmToday').innerHTML = t;
+    renderHomeNotes();
+    const setup = document.getElementById('hmSetup'), body = document.getElementById('hmBody');
+    const dis = home.busy ? ' disabled' : '';
+    ['hmManual','hmOtherBtn'].forEach(id=>{ const e = document.getElementById(id); if(e) e.disabled = !!home.busy; });
+    if(home.busy) document.getElementById('hmOther').style.display = 'none';
+    let s = '';
+    if(!canPickDir || !home.booted) s = '';
+    else if(!srcDirHandle) s = `<button class="hm-setup" id="hmPickSrc" onclick="pickSrcDir()">ドライブの「${esc(DRIVE_ROOT)}」フォルダを選ぶ</button>`;
+    else if(!outDirHandle) s = `<button class="hm-setup" id="hmPickOut" onclick="pickSaveDir()">まとめPDFの保存先を選ぶ</button>`;
+    else if(home.perm===false) s = `<button class="hm-setup" id="hmCheck" onclick="homeCheck()"${dis}>届いた報告書を確かめる</button>`;
+    setup.innerHTML = s;
+    const show = !s && home.perm===true && !!home.model;
+    body.style.display = show ? '' : 'none';
+    if(!show) return;
+    const m = home.model;
+    /* (c) 気をつける所 */
+    let a = '';
+    m.attn.forEach((x,i)=>{ a += attnHTML(x, i, dis); });
+    document.getElementById('hmAttn').innerHTML = m.attn.length ? `<div class="hm-sec">気をつける所　${m.attn.length}件</div>`+a : '';
+    /* (d) 対象の提出の取引先 */
+    const nc = new Set(m.rows.map(r=>r.c)).size;
+    let l = `<div class="hm-sec" id="hmListHead">${esc(subLabel(m.ym, m.half))}　${nc}社</div>`;
+    m.rows.forEach((r,i)=>{ l += homeRowHTML(r, i, dis); });
+    if(m.unreg.length){
+      const nm = m.unreg.map(u=>esc(u.prop)).join('、');
+      l += `<div class="hm-card" id="hmUnreg"><div class="hm-row"><div class="hm-mark wait">…</div><div class="hm-main">`+
+        `<div class="hm-cl">取引先がまだ決まっていない物件　${m.unreg.length}件</div><div class="hm-sub">${nm}（初めての物件です）</div></div>`+
+        `<button class="hm-open" id="hmRegOpen" onclick="regOpen()"${dis}>取引先を選ぶ ▸</button></div></div>`;
+    }
+    if(!m.rows.length && !m.unreg.length) l += `<div class="hm-card"><div class="hm-row"><div class="hm-main"><div class="hm-sub">${esc(subLabel(m.ym, m.half))}に出る取引先はまだありません</div></div></div></div>`;
+    document.getElementById('hmList').innerHTML = l;
+    /* (e) 大きなボタン */
+    const st = document.getElementById('hmStatus');
+    st.className = 'status' + (home.status ? ' '+home.status.cls : '');
+    st.textContent = home.status ? home.status.text : '';
+    const big = document.getElementById('hmBig');
+    const nt = new Set(m.targets.map(r=>r.c)).size;
+    big.disabled = home.busy || !nt;
+    big.textContent = home.busy ? (home.progress || '作っています…') : nt ? `そろった${nt}社分のPDFを作る` : 'そろった取引先はまだありません';
+    document.getElementById('hmBigSub').textContent = outDirHandle
+      ? `「${outDirHandle.name}」フォルダに保存します。` + (settings.q==='auto' ? '画質は、1通のメールで送れる中で一番きれいになるよう自動で決めます。' : `画質は「${Q_LABEL[settings.q]}」です（設定で変えられます）。`)
+      : '';
+    /* (f) 作り終えた分 */
+    document.getElementById('hmDone').innerHTML = m.done.length
+      ? `<div class="hm-sec">作り終えた分</div><div class="hm-card done">`+m.done.map(d=>
+          `<div class="hm-row" data-ym="${d.ym}" data-half="${d.half}"><div class="hm-main"><div class="hm-cl">${esc(subLabel(d.ym, d.half))}${d.n ? `　${d.n}社` : ''}<span class="hm-tag">${fmtMD(d.t)} 作成済み</span></div></div>`+
+          `<button class="hm-open" onclick="setHomeTarget('${d.ym}','${d.half}')"${dis}>見る ▸</button></div>`).join('')+`</div>`
+      : '';
+    renderInspect();
+  }
+  function attnHTML(x, i, dis){
+    const card = (title, sub, detail, kind)=>`<div class="hm-card" data-kind="${kind}"><div class="hm-row"><div class="hm-mark warn">!</div><div class="hm-main">`+
+      `<div class="hm-cl">${title}</div>${sub ? `<div class="hm-sub">${sub}</div>` : ''}</div></div>${detail ? `<div class="hm-detail">${detail}</div>` : ''}</div>`;
+    if(x.kind==='late'){
+      const hn = esc(halfName(x.ym,'h2'));
+      return card(`${hn}のあとに届いた報告書　${x.list.length}件`, breakdown(x.list),
+        `${hn}を作ったあとに届きました。<div class="hm-btns"><button class="hm-sbtn fill" onclick="homeAttn(${i},'add')"${dis}>追加の${x.list.length}件をPDFにする</button>`+
+        `<button class="hm-sbtn" onclick="homeAttn(${i},'rebuild')"${dis}>${hn}を全部入れて作り直す</button></div>`, 'late');
+    }
+    if(x.kind==='forgot'){
+      const hn = esc(halfName(x.ym, x.half));
+      return card(`${hn}をまだ作っていない取引先　${x.clients.length}社`, x.clients.map(esc).join('・'),
+        `<div class="hm-btns" style="margin-top:0"><button class="hm-sbtn fill" onclick="homeAttn(${i},'view')"${dis}>${hn}を見る</button></div>`, 'forgot');
+    }
+    if(x.kind==='dup'){
+      const s = x.set, d = fmtDate(s.date).split('/');
+      const when = s.list.map((r,k)=>`${k+1}回目 ${fmtWhen(r.lm)}`).join(' ／ ');
+      const sub = `${esc(s.client)}・${+d[0]}月${+d[1]}日分　${when}（中身がちがいます）`;
+      const cmp = `<button class="hm-sbtn" onclick="dupCompare(${i})">2つを見くらべる</button>`;
+      if(s.made){
+        const hn = esc(halfName(s.ym, s.half));
+        return card(`${esc(s.prop)}　作ったあとに、同じ日の報告書がもう一度届きました`, sub,
+          `送り直しなら作り直します。別の回の報告書なら追加のPDFにします。<div class="hm-btns">`+
+          `<button class="hm-sbtn fill" onclick="dupAnswer(${i},'new')"${dis}>送り直し（この取引先の${hn}を作り直す）</button>`+
+          `<button class="hm-sbtn" onclick="dupAnswer(${i},'both')"${dis}>別の報告書（追加のPDFにする）</button>${cmp}</div>${cmpHTML(s.key)}`, 'dup');
+      }
+      return card(`${esc(s.prop)}　同じ日の報告書が${s.list.length}回届きました`, sub,
+        `送り直しなら新しい方だけ使います。別の回の報告書なら両方入れます。<div class="hm-btns">`+
+        `<button class="hm-sbtn fill" onclick="dupAnswer(${i},'new')"${dis}>送り直し（新しい方だけ）</button>`+
+        `<button class="hm-sbtn" onclick="dupAnswer(${i},'both')"${dis}>別の報告書（両方入れる）</button>${cmp}</div>${cmpHTML(s.key)}`, 'dup');
+    }
+    if(x.kind==='nodate'){
+      return card(`清掃日が読み取れない報告書　${x.list.length}件`, x.list.map(r=>esc(r.name)).join('、'),
+        `名前に清掃日がありません。中を確かめて、手で作る（予備）から入れてください。<div class="hm-btns">`+
+        x.list.map((r,k)=>`<button class="hm-sbtn" onclick="noDateView(${i},${k})">中を見る（${esc(r.name)}）</button>`).join('')+`</div>${cmpHTML('nd:'+x.ym)}`, 'nodate');
+    }
+    return '';
+  }
+  function homeRowHTML(r, i, dis){
+    const nm = esc(r.c) + (r.part ? `<span class="hm-part">${r.part==='m'?'月1回の物件':'月2回の物件'}</span>` : '');
+    const err = home.err[r.key] || home.err[r.c] || '', live = home.live[r.key] || home.live[r.c] || '';
+    const missTxt = r.missing.map(x=>esc(x.p)+(x.msg ? `（${esc(x.msg)}）` : '')).join('、');
+    let mark = 'wait', sym = '…', sub = '', cnt = '', detail = '', cls = '';
+    const inspOpen = home.insp && home.insp.key===r.key;
+    const canOpen = !r.each && (r.inc.length || r.dups.length);
+    const open = canOpen ? `<button class="hm-open" onclick="homeInspect(${i})"${dis}>${inspOpen ? '閉じる ▾' : '中を見る ▸'}</button>` : '';
+    const made = r.made, madeTxt = made ? `作りました（${fmtMD(made.t)}${made.legacy ? '' : ' '+fmtHM(made.t)}${made.n ? '・'+made.n+'件' : ''}${made.s ? '・'+fmtSize(made.s) : ''}）` : '';
+    const madeExtra = made ? [made.d && made.d<200 ? '画質を少し下げました' : '', made.k>1 ? `${made.k}つに分けました` : '', made.leftover ? '前に作った1本が残っています' : ''].filter(Boolean) : [];
+    if(r.each){
+      cnt = r.mine.length ? `${r.mine.length}件` + (r.fresh.length ? `（新しく${r.fresh.length}件）` : '') : '';
+      const old = {}; r.older.forEach(o=>{ old[o.ym] = (old[o.ym]||0)+1; });
+      const oldTxt = Object.keys(old).sort().map(y=>`${ymLabel(y)}分が${old[y]}件届きました`);
+      if(r.state==='ready'){ mark = 'ok'; sym = '✓'; sub = ['1件ずつ写します（まとめません）'].concat(oldTxt).join('・'); }
+      else if(r.state==='made'){ mark = 'ok'; sym = '✓'; cls = ' made'; sub = `写しました（${fmtMD(r.madeT)} ${fmtHM(r.madeT)}）`; }
+      else sub = 'まだ届いていません';
+      if(r.missing.length) detail = `まだの物件：${missTxt}`;
+    }else switch(r.state){
+      case 'ready': mark = 'ok'; sym = '✓'; sub = 'そろいました'; cnt = `${r.inc.length}件`; break;
+      case 'wait':
+        sub = `あと${r.missing.length}件まだ届いていません`; cnt = `${r.inc.length} / ${r.inc.length + r.missing.length}件`;
+        detail = `まだの物件：${missTxt}<div class="hm-btns"><button class="hm-sbtn" onclick="homeAct('partial',${i})"${dis}>届いた${r.inc.length}件だけで作る</button></div>`;
+        break;
+      case 'none': sub = 'まだ届いていません'; break;
+      case 'made':
+        mark = 'ok'; sym = '✓'; cls = ' made';
+        sub = [madeTxt].concat(madeExtra, r.missing.length ? [`まだの物件 ${r.missing.length}件`] : []).join('・');
+        break;
+      case 'changed': {
+        mark = 'warn'; sym = '!';
+        const chg = r.unrec.filter(v=>((sentLog[r.ym]||{}).files||{})[v.name]).length, add = r.unrec.length - chg;
+        sub = [add ? `作ったあとに${add}件届きました` : '', chg ? `作ったあとに${chg}件が新しくなりました` : ''].filter(Boolean).join('・');
+        detail = `${esc(madeTxt)}<div class="hm-btns"><button class="hm-sbtn fill" onclick="homeAct('add',${i})"${dis}>追加の${r.unrec.length}件をPDFにする</button>`+
+          `<button class="hm-sbtn" onclick="homeAct('rebuild',${i})"${dis}>作り直す</button></div>`;
+        break;
+      }
+      case 'dup': sub = '同じ日の報告書が2つあります'; cnt = `${r.inc.length}件`; break;
+      case 'style':
+        mark = 'warn'; sym = '!'; sub = 'まとめ方が決まっていません'; cnt = `${r.inc.length}件`;
+        detail = `この取引先のまとめ方を選んでください<div class="hm-btns">`+Object.keys(STYLE_LABEL).map(s=>`<button class="hm-sbtn" onclick="homeStyle(${i},'${s}')"${dis}>${STYLE_LABEL[s]}</button>`).join('')+`</div>`;
+        break;
+    }
+    let subCls = 'hm-sub';
+    if(live){ sub = esc(live); mark = 'wait'; sym = '…'; cls = ''; }
+    else if(err){ sub = esc(err); subCls += ' err'; mark = 'warn'; sym = '!'; cls = ''; }
+    else sub = r.state==='made' || r.each ? esc(sub) : sub;
+    if(inspOpen) cls = '';                             // 中を見ている間は薄くしない（下の「この取引先のPDFを作る」まで薄く見えるため）
+    return `<div class="hm-card${cls}" data-key="${esc(r.key)}" data-state="${r.state}"><div class="hm-row"><div class="hm-mark ${mark}">${sym}</div>`+
+      `<div class="hm-main"><div class="hm-cl">${nm}</div><div class="${subCls}">${sub}</div></div>`+
+      (cnt ? `<div class="hm-cnt">${cnt}</div>` : '')+open+`</div>`+
+      (detail ? `<div class="hm-detail">${detail}</div>` : '')+(inspOpen ? `<div class="hm-insp" id="hmInsp"></div>` : '')+`</div>`;
+  }
+
+  /* ===== ホームのボタン ===== */
+  // 押した流れの中で、フォルダの許可を確かめる（読む元は記録を書くので「編集」も。保存先は書く許可）。許可を求める窓はここでしか出さない
+  async function homeEnsurePerms(){
+    const fail = t=>{ home.status = { cls:'ng', text:t }; renderHome(); return false; };
+    if(!srcDirHandle) return fail('ドライブのフォルダがまだ選ばれていません。');
+    if(!outDirHandle) return fail('まとめPDFの保存先がまだ選ばれていません。');
+    try{
+      let st = await srcDirHandle.queryPermission({mode:'readwrite'});
+      if(st!=='granted') st = await srcDirHandle.requestPermission({mode:'readwrite'});
+      if(st!=='granted'){ st = await srcDirHandle.queryPermission({mode:'read'}); if(st!=='granted') st = await srcDirHandle.requestPermission({mode:'read'}); }
+      if(st!=='granted') return fail('ドライブのフォルダを読む許可がありませんでした。もう一度押して、許可を選んでください。');
+    }catch(e){ return fail('ドライブのフォルダが見つかりません。Googleドライブ（パソコン版）が動いているか確かめて、設定で選び直してください。'); }
+    try{
+      let so = await outDirHandle.queryPermission({mode:'readwrite'});
+      if(so!=='granted') so = await outDirHandle.requestPermission({mode:'readwrite'});
+      if(so!=='granted') return fail('保存先のフォルダに書く許可がありませんでした。もう一度押して、許可を選んでください。');
+    }catch(e){ return fail('保存先のフォルダが見つかりません。設定で選び直してください。'); }
+    return true;
+  }
+  // home.busy を立てたまま許可を確かめる。だめだった時は busy を戻して false
+  async function homePermsBusy(){
+    let ok = false;
+    try{ ok = await homeEnsurePerms(); }catch(e){ ok = false; }
+    if(!ok){ home.busy = false; renderHome(); }
+    return ok;
+  }
+  async function homeCheck(){
+    if(home.busy || !srcDirHandle) return;
+    home.busy = true;
+    if(!await homePermsBusy()) return;
+    home.busy = false; home.status = null;
+    return refreshHome({ records:true });
+  }
+  function homeStyle(i, s){ const r = home.model.rows[i]; if(r && !home.busy) setClientStyle(r.c, s); }
+  function homeBig(){
+    const m = home.model; if(!m || home.busy) return;
+    const ts = m.targets; if(!ts.length) return;
+    const jobs = [], normal = ts.filter(r=>!r.each);
+    // 取引先1社ずつ読んで作る（全部の取引先を先に読むと、何百件・何百MB を一度に持つことになるため。2026-12-08）
+    [...new Set(normal.map(r=>r.c))].forEach(c=>{
+      jobs.push({ mode:'normal', ym:m.ym, half:m.half, keys:new Set(normal.filter(r=>r.c===c).map(r=>r.key)), files:home.mi[m.ym].vitems.filter(v=>v.client===c) });
+    });
+    ts.filter(r=>r.each).forEach(r=>jobs.push({ mode:'each', c:r.c, files:r.copy }));
+    return homeMake(jobs);
+  }
+  // 行のボタン：届いた分だけで作る／追加のPDF／作り直す。取引先のその月の報告書を全部読む（後半分の記録に前半分の印も付けるため）
+  function homeAct(kind, i){
+    const r = home.model && home.model.rows[i]; if(!r || home.busy) return;
+    const all = home.mi[r.ym].vitems.filter(v=>v.client===r.c);
+    if(kind==='add') return homeMake([{ mode:'add', ym:r.ym, half:r.half, keys:new Set([r.key]), files:r.unrec }]);
+    return homeMake([{ mode:'normal', ym:r.ym, half:r.half, keys:new Set([r.key]), files:all }]);
+  }
+  function homeAttn(i, act){
+    const a = home.model && home.model.attn[i]; if(!a || home.busy) return;
+    if(a.kind==='forgot') return setHomeTarget(a.ym, a.half);
+    if(a.kind!=='late') return;
+    const inf = home.mi[a.ym];
+    if(act==='add'){
+      const names = new Set(a.list.map(x=>x.name));
+      return homeMake([{ mode:'add', ym:a.ym, half:'h2', clients:new Set(a.list.map(x=>x.client)), files:inf.vitems.filter(v=>names.has(v.name)) }]);
+    }
+    return homeMake([{ mode:'normal', ym:a.ym, half:'h2', files:inf.vitems.filter(v=>clientStyle[v.client]!=='each') }]);   // 今の「全部入れて作り直す」と同じ
+  }
+  function dupAnswer(i, a){
+    const at = home.model && home.model.attn[i]; if(!at || at.kind!=='dup' || home.busy) return;
+    const s = at.set;
+    (dupPick[s.ym] = dupPick[s.ym] || {})[s.key] = { a, t:Date.now(), n:s.list.length };
+    persist(LS_DUP, dupPick);
+    delete home.cmp[s.key];
+    homeCompute(); renderHome();
+    if(!s.made) return;
+    // 作ったあとに届いた時：送り直し＝その取引先のその提出を作り直す／別の報告書＝追加のPDFにする
+    const inf = home.mi[s.ym];
+    if(a==='new') return homeMake([{ mode:'normal', ym:s.ym, half:s.half, clients:new Set([s.client]), files:inf.vitems.filter(v=>v.client===s.client) }]);
+    const names = new Set(s.list.filter(r=>!r.rec).map(r=>r.name));
+    return homeMake([{ mode:'add', ym:s.ym, half:s.half, clients:new Set([s.client]), files:inf.vitems.filter(v=>names.has(v.name)) }]);
+  }
+  // PDFを別のタブで開く（blob の URL）。開けない時は、1ページ目をその場に並べて描く
+  async function openPdfs(list, key){
+    const urls = list.map(r=>URL.createObjectURL(r.file));
+    let blocked = false;
+    urls.forEach(u=>{ let w = null; try{ w = window.open(u, '_blank'); }catch(e){} if(!w) blocked = true; });
+    setTimeout(()=>urls.forEach(u=>URL.revokeObjectURL(u)), 120000);
+    if(blocked && key){ home.cmp[key] = await firstPages(list); renderHome(); if(reg) renderReg(); }
+  }
+  async function firstPages(list){
+    const out = [];
+    try{
+      const pdfjsLib = await loadPdfjs();
+      for(const r of list){
+        const doc = await pdfjsLib.getDocument({ data:new Uint8Array(await r.file.arrayBuffer()) }).promise;
+        try{
+          const page = await doc.getPage(1), vp = page.getViewport({ scale:0.6 });
+          const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          await page.render({ canvas:cv, viewport:vp, background:'#fff' }).promise;
+          out.push({ name:r.name, lm:r.lm, src:cv.toDataURL('image/jpeg', 0.8) });
+        }finally{ if(doc.destroy) doc.destroy(); }
+      }
+    }catch(e){}
+    return out;
+  }
+  function dupCompare(i){ const at = home.model.attn[i]; if(at && at.kind==='dup') return openPdfs(at.set.list, at.set.key); }
+  function noDateView(i, k){ const at = home.model.attn[i]; if(at && at.list[k]) return openPdfs([at.list[k]], 'nd:'+at.ym); }
+
+  /* ===== 作る（「そろったN社分」・行のボタン・気をつける所のボタン・「この取引先のPDFを作る」が全部ここを通る） =====
+     1. 対象の報告書だけ読む  2. 今の makeGroup で組み立てる  3. 画質を決めて作る  4. 今の saveOne で保存・記録
+     1社の失敗でほかを止めない。失敗した取引先は行に理由を出す */
+  async function homeMake(jobs){
+    if(home.busy || !jobs.length) return;
+    home.busy = true;                                  // 許可を確かめる間の二度押しも止める（先に印を立てる）
+    if(!await homePermsBusy()) return;
+    if(jobs[0].mode!=='inspect') closeInspect(false, true);
+    home.err = {}; home.live = {}; home.status = null; home.progress = '';
+    renderHome();
+    const res = { done:new Set(), failed:new Set(), skipped:[], copied:0, kept:new Map(), keepErr:false };
+    try{
+      for(const job of jobs){
+        try{
+          if(job.mode==='each') await runEach(job, res);
+          else await runJob(job, res);
+        }catch(e){
+          const cs = job.c ? [job.c] : [...new Set((job.files||[]).map(f=>f.client))];
+          cs.forEach(c=>{ home.err[c] = '作れませんでした：'+(e && e.message || e); res.failed.add(c); });
+        }
+        if(res.kept.size){                             // 個別報告書の控え（今までどおり。保存先の「個別報告書／2026年12月」と受け取り口への知らせ）
+          borrowState(); items = [...res.kept.values()]; res.kept.clear();   // 1社ごとに済ませて、読んだ中身を手放す
+          try{ const k = await keepOriginals(); if(k && k.err) res.keepErr = true; }catch(e){ res.keepErr = true; }
+          items = [];
+        }
+      }
+    }finally{
+      home.busy = false; home.progress = ''; home.live = {}; home.insp = null;
+      returnState();
+    }
+    const lines = [];
+    if(res.done.size) lines.push(`✅ ${res.done.size}社分を作りました（「${outDirHandle.name}」フォルダ）`);
+    if(res.copied) lines.push(`🗄 1件ずつの報告書を ${res.copied}件 写しました`);
+    if(res.skipped.length) lines.push(`・前より小さいので上書きしなかったPDF ${res.skipped.length}つ`);
+    if(res.failed.size) lines.push(`⚠️ 作れなかった取引先が ${res.failed.size}社あります（行に理由を出しています）`);
+    if(res.keepErr) lines.push('⚠️ 「個別報告書」フォルダに残せませんでした（次に作った時にもう一度残します）');
+    if(!lines.length) lines.push('作ったPDFはありません');
+    home.status = { cls:(res.failed.size || res.keepErr) ? 'ng' : 'ok', text:lines.join('\n') };
+    await refreshHome();
+  }
+  // 名前だけで選んだ報告書を読む。読めない・清掃日が無い・名前と中がちがう物があった取引先は、作らずに理由を返す
+  async function homeRead(ym, files){
+    const out = [], errBy = {};
+    const md = await findMonthDir(ym);
+    const both = new Set(Object.entries(dupPick[ym]||{}).filter(([k,v])=>v && v.a==='both').map(([k])=>k));
+    for(const [k, r] of files.entries()){
+      home.progress = `読み込んでいます ${k+1} / ${files.length}`; renderProgress();
+      if(errBy[r.client]) continue;
+      if(!md && !r.dir){ errBy[r.client] = `${ymLabel(ym)}のフォルダが見つかりません`; continue; }
+      let bytes;
+      try{ bytes = await (await (await (r.dir || md.dir).getFileHandle(r.name)).getFile()).arrayBuffer(); }
+      catch(e){ errBy[r.client] = `ドライブの報告書を読めませんでした（${r.name}）。フォルダの許可が切れたかもしれません。「届いた報告書を確かめる」からやり直してください`; continue; }
+      if(!bytes.byteLength){ errBy[r.client] = `中身が空の報告書があります（${r.name}）。ドライブがまだ写している途中かもしれません。少し待ってから、もう一度押してください`; continue; }
+      if(!looksLikePdf(bytes)){ errBy[r.client] = `PDFではないファイルがあります（${r.name}）`; continue; }
+      const meta = await readMeta(bytes, r.name), fn = fromName(r.name);
+      if(meta.bad){ errBy[r.client] = `開けない報告書があります（${r.name}）。壊れているかもしれません`; continue; }
+      const nameOnly = meta.prop===fn.prop && meta.date===fn.date;           // 中に物件名・清掃日が無く、名前から取った
+      const prop = nameOnly ? r.prop : canonProp(meta.prop), date = nameOnly ? r.date : meta.date;
+      if(!date){ errBy[r.client] = `清掃日が読み取れない報告書があります（${r.name}）`; continue; }
+      if(prop!==r.prop || date!==r.date){ errBy[r.client] = `名前と中の物件名・清掃日がちがう報告書があります（${r.name}。中は「${meta.prop}」${fmtDate(meta.date)}）`; continue; }
+      if(out.some(it=>it.prop===prop && it.date===date && sameBytes(it.bytes, bytes))) continue;   // 中身がまったく同じ2つは1つに
+      out.push({ id:++itemSeq, name:r.name, bytes, date, prop, raw:meta.prop||r.raw, created:meta.created, client:r.client,
+                 driveMonth:md ? md.dirName : monthDirName(ym), dupOk:both.has(prop+'|'+date) });
+    }
+    return { items:out, errBy };
+  }
+  async function runJob(job, res){
+    let errBy = {};
+    if(job.mode!=='inspect'){
+      const rd = await homeRead(job.ym, job.files);
+      errBy = rd.errBy;
+      borrowState();
+      items = rd.items; targetYM = job.ym; roundHalf = job.half; monthTouched = true; roundTouched = true;
+      addMode = job.mode==='add'; addNo = {}; savedSig = {}; forceIn.clear(); openGroups.clear(); openSkip.clear();
+      curSort = 'date'; applySort();
+    }else errBy = (home.insp && home.insp.errs) || {};
+    Object.keys(errBy).forEach(c=>{ if(!job.clients || job.clients.has(c)){ home.err[c] = errBy[c]; res.failed.add(c); } });
+    const gs = buildGroups().filter(g=>(!job.clients || job.clients.has(g.client)) && (!job.keys || job.keys.has(g.key)) && !g.later && !g.each);
+    const hn = halfName(job.ym, job.half);
+    for(const g of gs){
+      if(errBy[g.client]) continue;
+      if(!g.ready){
+        if(g.inc.length || g.notClosed){
+          home.err[g.key] = g.notClosed ? `${hn}をまだ作っていないので、追加のPDFは作れません` : !g.style ? 'まとめ方が決まっていません' : '作れませんでした';
+          res.failed.add(g.client);
+        }
+        continue;
+      }
+      if(g.noDate.length){ home.err[g.key] = `清掃日が読み取れない報告書があるので作りませんでした（${g.noDate.map(i=>items[i].name).join('、')}）`; res.failed.add(g.client); continue; }
+      home.live[g.key] = '作っています…'; renderHome(); renderProgress();
+      try{
+        const outs = await saveAuto(g, msg=>{ home.live[g.key] = msg; renderHome(); renderProgress(); });
+        delete home.live[g.key];
+        let ok = false;
+        outs.forEach(o=>{
+          if(o.failed){ home.err[g.key] = '保存先に書けませんでした（保存先のフォルダの許可が切れたかもしれません）'; res.failed.add(g.client); }
+          else if(o.skipped){ home.err[g.key] = '前より小さいので、上書きしませんでした（前のPDFのままです）'; res.skipped.push(o.name); }
+          else ok = true;
+        });
+        if(ok){ res.done.add(g.client); g.inc.forEach(i=>{ const it = items[i]; if(it.driveMonth) res.kept.set(it.driveMonth+'/'+it.name, it); }); }
+      }catch(e){ delete home.live[g.key]; home.err[g.key] = '作れませんでした：'+(e && e.message || e); res.failed.add(g.client); }
+      renderHome(); renderProgress();
+    }
+  }
+  /* 画質を自動で決める（設定が auto の時。取引先1社ごと）
+     200DPI・JPEG 0.85 → 上限を超えたら √ で細かさを下げる（170 より下にはしない）→ まだなら 170 → 170 でも超えたら分ける */
+  async function saveAuto(g, onMsg){
+    const list = g.inc.map(i=>items[i]);
+    if(settings.q!=='auto'){                            // 設定で固定した時は今の動きのまま
+      const out = settings.q==='hi' ? await buildLossless(list) : await buildCompressed(QCFG[settings.q], list);
+      const bytes = await out.save();
+      return [await saveOne(g, { bytes, pages:out.getPageCount(), noDownload:true })];
+    }
+    const cap = settings.capMB*1048576, lim = cap*0.96;
+    // 進み具合（大きなボタンに「作っています 23 / 70件」。何十件だと1分ほど同じ文のままになり、止まって見えたため）
+    const prog = lab => (i, t)=>{ home.progress = `${lab} ${i} / ${t}件`; renderProgress(); };
+    const pack = async (per, dpi)=>{ const out = await pdfFromJpegs(per); const bytes = await out.save(); return { bytes, pages:out.getPageCount(), dpi }; };
+    /* 200 で描いている途中で、どう見ても 170 になる大きさ（√ の式で 170 を下回る＝上限の約1.38倍）を超えたら、残りは描かずに 170 へ進む。
+       1. ここまでの大きさがもう超えた（確か）  2. 4分の1（8件以上）描いて、見込みがその2.5倍を超える（見積もり）
+       どちらも、200 で収まる物や、170〜200 の間に決まる物は止めない（その時は今までどおり全部描いて決める） */
+    const to170 = lim*(200/170)*(200/170);
+    const stop200 = (tot, i, n)=> tot>=to170 || (i>=Math.max(8, n/4) && tot/i*n >= to170*2.5);
+    let r = await renderJpegs(200, 0.85, list, prog('作っています'), stop200), b = null, dpi = 170;
+    if(!r.stopped){
+      b = await pack(r.per, 200);
+      if(b.bytes.length <= cap) return [await saveOne(g, { bytes:b.bytes, pages:b.pages, noDownload:true, d:0 })];
+      dpi = Math.max(170, Math.floor(200*Math.sqrt(lim/b.bytes.length)));
+    }
+    r = null; b = null;
+    onMsg('大きいので少し軽くしています');
+    let per = (await renderJpegs(dpi, 0.85, list, prog('軽くしています'))).per;
+    b = await pack(per, dpi);
+    if(b.bytes.length > cap && dpi>170){ b = null; per = (await renderJpegs(170, 0.85, list, prog('もう少し軽くしています'))).per; b = await pack(per, 170); }
+    {
+      if(b.bytes.length > cap && g.inc.length>1){
+        // 170 でも超える → 並び順のまま、件数がほぼ同じになるよう分ける（1件の報告書を途中で切らない）。分けても超える時は1つ増やす
+        // 170 で描いた JPEG をそのまま使う（描き直さない）
+        const n = g.inc.length, full = b.bytes.length;
+        b = null;
+        let k = Math.min(n, Math.max(2, Math.ceil(full/lim))), parts;
+        while(true){
+          parts = [];
+          for(let j=0;j<k;j++){
+            const a = Math.round(j*n/k), z = Math.round((j+1)*n/k);
+            home.progress = `分けています ${j+1} / ${k}`; renderProgress();
+            parts.push({ inc:g.inc.slice(a, z), b:await pack(per.slice(a, z), 170) });
+          }
+          if(parts.every(p=>p.b.bytes.length<=cap) || k>=n) break;
+          k++;
+        }
+        // 全部書けてから記録する。途中で書けなかった時は、この回に新しく書いた分を消して、前の形のまま「書けませんでした」にする
+        // （2026-12-08 点検：その2 が書けないのに「作りました・2つに分けました」と出ていた）
+        const base = g.fileName.replace(/\.pdf$/i,''), done = [];
+        let bad = null;
+        for(const [j,p] of parts.entries()){
+          const gp = { ...g, inc:p.inc, fileName:`${base}_その${j+1}.pdf`, key:g.key+'|その'+(j+1) };
+          gp.sig = gp.fileName+'|'+p.inc.map(i=>items[i].id).join(',');
+          const o = await saveOne(gp, { bytes:p.b.bytes, pages:p.b.pages, noDownload:true, d:170, k:parts.length, incAll:g.inc, defer:true });
+          if(o.failed || o.skipped){ bad = o; break; }
+          done.push(o);
+        }
+        if(bad){
+          for(const o of done){
+            if(o.existed) o.record();                  // 前からあった名前は上書きしたので、記録も今の中身にそろえる
+            else{ try{ await outDirHandle.removeEntry(o.name); }catch(e){} }
+          }
+          return [{ name:g.fileName, failed:!!bad.failed, skipped:!!bad.skipped }];
+        }
+        done.forEach(o=>o.record());
+        return done.map(({ record, existed, ...o })=>o);
+      }
+    }
+    return [await saveOne(g, { bytes:b.bytes, pages:b.pages, noDownload:true, d:b.dpi<200 ? b.dpi : 0 })];
+  }
+  // 1件ずつ（まとめない）：保存先／取引先名／2026年12月／物件名_YYYYMMDD.pdf に元のまま写す（圧縮しない・同じ名前・同じ大きさなら写し直さない）
+  async function runEach(job, res){
+    const c = job.c;
+    home.live[c] = '写しています…'; renderHome();
+    let base;
+    try{ base = await outDirHandle.getDirectoryHandle(safeName(c), {create:true}); }
+    catch(e){ delete home.live[c]; home.err[c] = '保存先に書けませんでした（保存先のフォルダの許可が切れたかもしれません）'; res.failed.add(c); return; }
+    let ok = true;
+    for(const [k, r] of job.files.entries()){
+      home.progress = `写しています ${k+1} / ${job.files.length}`; renderProgress();
+      try{
+        const md = await findMonthDir(r.ym);
+        const bytes = await (await (await (r.dir || md.dir).getFileHandle(r.name)).getFile()).arrayBuffer();
+        const dir = await base.getDirectoryHandle(monthDirName(r.ym), {create:true});
+        let same = false;
+        try{ same = (await (await dir.getFileHandle(r.name)).getFile()).size===bytes.byteLength; }catch(e){}
+        if(!same){ const w = await (await dir.getFileHandle(r.name, {create:true})).createWritable(); await w.write(bytes); await w.close(); res.copied++; }
+        const log = sentLog[r.ym] = sentLog[r.ym] || {}, files = log.files = log.files || {};
+        files[r.name] = { s:bytes.byteLength, t:Date.now(), c, r:'each' };
+        const mdn = md ? md.dirName : monthDirName(r.ym);
+        res.kept.set(mdn+'/'+r.name, { name:r.name, bytes, driveMonth:mdn });
+      }catch(e){ home.err[c] = `写せませんでした（${r.name}）。フォルダの許可が切れたかもしれません`; res.failed.add(c); ok = false; break; }
+    }
+    persist(LS_LOG, sentLog);
+    delete home.live[c];
+    if(ok) res.done.add(c);
+  }
+
+  /* ===== 「中を見る」：押した取引先の分だけ読み、その行の下に今の取引先のカード（一覧・↑↓・×・重複の札・注意）を開く ===== */
+  async function homeInspect(i){
+    const r = home.model && home.model.rows[i]; if(!r || home.busy) return;
+    if(home.insp && home.insp.key===r.key){ closeInspect(); return; }
+    closeInspect(false);
+    home.busy = true;
+    if(!await homePermsBusy()) return;
+    home.status = null; renderHome();
+    const inf = home.mi[r.ym];
+    const askNames = new Set(inf.sets.filter(s=>s.state==='ask' && s.client===r.c).flatMap(s=>s.list.map(x=>x.name)));
+    const files = inf.recs.filter(x=>x.client===r.c && x.date && (!inf.drop.has(x.name) || askNames.has(x.name)));
+    let rd;
+    try{ rd = await homeRead(r.ym, files); }
+    finally{ home.busy = false; home.progress = ''; }
+    borrowState();
+    items = rd.items; targetYM = r.ym; roundHalf = r.half; monthTouched = true; roundTouched = true;
+    addMode = false; addNo = {}; savedSig = {}; forceIn.clear(); openGroups.clear(); openSkip.clear(); curSort = 'date'; applySort();
+    home.insp = { key:r.key, c:r.c, part:r.part, ym:r.ym, half:r.half, errs:rd.errBy };
+    buildGroups().forEach(g=>{ if(g.client===r.c) openGroups.add(g.key); });
+    renderAll();
+  }
+  function renderInspect(){
+    const box = document.getElementById('hmInsp'); if(!box || !home.insp) return;
+    const I = home.insp;
+    const gs = _groups.map((g,gi)=>({ g, gi })).filter(x=>x.g.client===I.c && (!I.part || x.g.part===I.part));
+    const errs = Object.values(I.errs || {});
+    const ready = !errs.length && gs.some(x=>x.g.ready);
+    box.innerHTML = (errs.length ? `<div class="cg-warn dup">${errs.map(esc).join('<br>')}</div>` : '')+
+      `<div class="sortbar"><span class="lbl">並び順：</span><button class="${curSort==='date'?'active':''}" onclick="sortBy('date')">📅 清掃日順</button>`+
+      `<button class="${curSort==='prop'?'active':''}" onclick="sortBy('prop')">🏢 物件名順</button></div>`+
+      gs.map(x=>groupHTML(x.g, x.gi)).join('')+
+      `<button class="hm-big hm-make" id="hmInspMake" onclick="inspMake()"${(!ready || home.busy) ? ' disabled' : ''}>この取引先のPDFを作る</button>`;
+  }
+  // 閉じる時、手で変えた順番・外した物は捨てる（確かめの一言は出さない）
+  // 作っている途中は閉じない（設定を開いた・月を切り替えた時に、作っている物の中身を手で作る側へ戻してしまい、
+  // 記録が別の月に付いていた。2026-12-08 点検）。作り終えた時に homeMake が閉じる
+  function closeInspect(render=true, force=false){
+    if(!home.insp || (home.busy && !force)) return;
+    home.insp = null; returnState();
+    if(render) renderHome();
+  }
+  function inspMake(){
+    const I = home.insp; if(!I || home.busy) return;
+    return homeMake([{ mode:'inspect', ym:I.ym, half:I.half, clients:new Set([I.c]), keys:new Set([I.key]) }]);
+  }
+
+  /* ===== 取引先がまだ決まっていない物件を、まとめて決める窓（ホームの上に重ねる） ===== */
+  let reg = null;
+  function regOpen(){
+    if(home.busy || !home.model || !home.model.unreg.length) return;
+    const last = reg ? reg.last : null;
+    const before = {}; ((reg && reg.cards) || []).forEach(cd=>{ before[cd.orig] = cd; });
+    reg = { last, extra:(reg && reg.extra) || [], chips:[], cards: home.model.unreg.map(u=>{
+      const perMonth = {}; u.files.forEach(f=>{ perMonth[f.ym] = (perMonth[f.ym]||0)+1; });
+      const b = before[u.prop];
+      if(b) return { ...b, files:u.files, dates:[...new Set(u.files.map(f=>f.date))], edit:false, newOpen:false };
+      return { orig:u.prop, name:u.prop, files:u.files, dates:[...new Set(u.files.map(f=>f.date))],
+               near: findSimilar(u.prop) || findNear(u.prop), same:null, client:null,
+               freq: Math.max(...Object.values(perMonth))>=2 ? '2' : null,       // その月に2件以上なら月2回。1件なら選ばれていない
+               skip:false, edit:false, newOpen:false };
+    }) };
+    renderReg();
+    document.getElementById('regBg').style.display = 'flex';
+  }
+  const regDecided = cd=> cd.skip || cd.same==='same' || (!!cd.client && !!cd.freq);
+  // 登録ずみの取引先（物件の多い順）。同じ窓の中で直前に選んだ取引先を先頭に置く
+  function regClients(){
+    const cnt = {};
+    Object.values(propMap).forEach(c=>{ cnt[c] = (cnt[c]||0)+1; });
+    reg.extra.forEach(c=>{ if(!(c in cnt)) cnt[c] = 0; });
+    let list = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a] || ja(a,b));
+    if(reg.last && list.includes(reg.last)) list = [reg.last].concat(list.filter(c=>c!==reg.last));
+    return list;
+  }
+  function renderReg(){
+    if(!reg) return;
+    const cl = reg.chips = regClients();
+    const nd = reg.cards.filter(regDecided).length;
+    document.getElementById('regTitle').textContent = `取引先がまだ決まっていない物件　${reg.cards.length}件`;
+    document.getElementById('regCards').innerHTML = reg.cards.map((cd,i)=>{
+      let h = `<div class="reg-card${cd.skip ? ' skip' : regDecided(cd) ? ' ok' : ''}" data-i="${i}">`;
+      h += cd.edit
+        ? `<div class="reg-name"><input type="text" id="regEdit${i}" value="${esc(cd.name)}"><button onclick="regEditDone(${i})">決める</button></div>`
+        : `<div class="reg-name"><span>${esc(cd.name)}</span><button onclick="regEdit(${i})" title="物件名を直す">✎</button></div>`;
+      h += `<div class="reg-dates">清掃日 ${cd.dates.map(fmtDate).join('・')}<button class="reg-view" onclick="regView(${i})">報告書を見る</button></div>`+cmpHTML('reg:'+cd.orig);
+      if(cd.skip) return h+`<p class="reg-done">取り込みません</p><button class="m-skip sel" onclick="regSet(${i},'skip',false)">取り込まないをやめる</button></div>`;
+      if(cd.near && cd.same==='same') return h+`<p class="reg-done">「${esc(cd.near)}」にまとめます</p><button class="m-skip" onclick="regSet(${i},'same',null)">やめる</button></div>`;
+      if(cd.near && cd.same===null){
+        h += `<div class="m-same"><p class="ms-q">登録ずみの『<b>${esc(cd.near)}</b>』と同じ物件ですか</p>`+
+          `<button class="ms-yes" onclick="regSet(${i},'same','same')">同じ物件（${esc(cd.near)}にまとめる）</button>`+
+          `<button class="ms-no" onclick="regSet(${i},'same','diff')">別の物件</button></div>`;
+      }else{
+        h += `<p class="m-sub">取引先</p><div class="m-clients">`+cl.map((c,k)=>`<button class="chip${cd.client===c ? ' sel' : ''}" onclick="regPick(${i},${k})">${esc(c)}</button>`).join('')+
+          `<button class="chip${cd.newOpen ? ' sel' : ''}" onclick="regNew(${i})">＋ 新しい取引先</button></div>`;
+        if(cd.newOpen) h += `<div class="m-new"><input type="text" id="regNew${i}" placeholder="取引先名を入力"><button onclick="regNewDone(${i})">決める</button></div>`;
+        h += `<p class="m-sub">清掃の頻度</p><div class="m-freq"><button data-f="2" class="${cd.freq==='2' ? 'sel' : ''}" onclick="regSet(${i},'freq','2')">月2回</button>`+
+          `<button data-f="1" class="${cd.freq==='1' ? 'sel' : ''}" onclick="regSet(${i},'freq','1')">月1回</button></div>`;
+      }
+      return h+`<button class="m-skip" onclick="regSet(${i},'skip',true)">取り込まない</button></div>`;
+    }).join('');
+    const go = document.getElementById('regGo');
+    go.disabled = !nd;
+    go.textContent = nd ? `決めた${nd}件を登録する` : 'まだ決めた物件はありません';
+  }
+  function regSet(i, f, v){ const cd = reg.cards[i]; if(!cd) return; cd[f] = v; renderReg(); }
+  function regPick(i, k){ const cd = reg.cards[i], c = reg.chips[k]; if(!cd || !c) return; cd.client = c; cd.newOpen = false; reg.last = c; renderReg(); }
+  function regNew(i){ const cd = reg.cards[i]; cd.newOpen = !cd.newOpen; renderReg(); const e = document.getElementById('regNew'+i); if(e) e.focus(); }
+  function regNewDone(i){
+    const cd = reg.cards[i], e = document.getElementById('regNew'+i), v = e ? e.value.trim() : '';
+    if(!v) return;
+    if(!clientList().includes(v) && !reg.extra.includes(v)) reg.extra.push(v);
+    cd.client = v; cd.newOpen = false; reg.last = v; renderReg();
+  }
+  function regEdit(i){ reg.cards[i].edit = true; renderReg(); const e = document.getElementById('regEdit'+i); if(e) e.focus(); }
+  function regEditDone(i){ const cd = reg.cards[i], e = document.getElementById('regEdit'+i), v = e ? e.value.trim() : ''; if(v) cd.name = v; cd.edit = false; renderReg(); }
+  function regView(i){ const cd = reg.cards[i]; if(cd) return openPdfs(cd.files.slice(-1), 'reg:'+cd.orig); }
+  // 閉じても、選んだ所は覚えておく（次に開いた時に続きから。押しまちがえて閉じても消えないように。2026-12-08 点検）
+  function regClose(){ document.getElementById('regBg').style.display = 'none'; }
+  // 決めた札だけ登録する。決めていない札は残り、次に開いた時にまた出る
+  function regCommit(){
+    if(!reg) return;
+    reg.cards.forEach(cd=>{
+      if(!regDecided(cd)) return;
+      if(cd.skip){ homeSkip.add(cd.orig); return; }
+      if(cd.same==='same'){ addAlias(cd.orig, cd.near); return; }      // 今の answerSame と同じ：別名にして登録ずみの物件にまとめる
+      let name = (cd.name || '').trim() || cd.orig;
+      const hit = canonProp(name);
+      if(hasProp(hit)) name = hit;                                      // 直した名前が登録ずみの物件と同じ書き方なら、そちらに寄せる
+      else{ propMap[name] = cd.client; freqMap[name] = cd.freq; }
+      if(name!==cd.orig) addAlias(cd.orig, name);                       // 直した時は、ドライブの名前のままでも寄るように
+    });
+    saveMap(); saveFreq(); saveAlias();
+    regClose();
+    renderAll();
+    return refreshHome();                                               // 名前だけの調べをやり直して、ホームを描き直す
+  }
+
   initMonthSelect();  // 月のプルダウンと、最初に選んでおく月・提出（保存の記録と今日の日付から）
+  homeStart();        // ホームの対象の月・提出（pickStartRound）
   renderAll();        // 起動時に登録一覧・画質ヒント・月ごとの状態（記録だけの形）などを表示
   restoreSaveDir();   // 前回選んだ保存先フォルダを呼び戻す（未対応ブラウザでは行ごと隠れる）
   initDrive();        // ドライブの同期フォルダ（前回選んだもの）を呼び戻し、読む許可があれば月ごとの状態を読み直す
