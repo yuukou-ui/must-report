@@ -637,6 +637,9 @@
      m1   = 前半・後半＋月1回は別（月2回の物件は前半分・後半分、月1回の物件は別に ○月_月1回）
             ※ 2026-10-12 まで m1 は「全部を ○月_月1回 に」だった。月1回の物件だけの取引先なら結果は同じ
      mo   = ひと月分まとめて（○月分。月1回・月2回の物件を混ぜる）
+     each = 1件ずつ（まとめない）。まとめPDFを作らず、保存先／取引先名／2026年12月／元のファイル名 へそのまま写す
+            （2026-12-21 追加。まとめずに提出している取引先の報告書を、その取引先専用のフォルダへ分けるため。
+              置き場所の決まりは検証用ページの作り直し版と同じ）
      取引先ごとに一度選べば覚える。以前の版が覚えていた書き方（月1回・月分）はそのまま引き継ぐ */
   const LS_CSTYLE = 'must_client_style';
   let clientStyle = (function(){
@@ -648,7 +651,7 @@
     }catch(e){}
     return m;
   })();
-  const STYLE_LABEL = { half:'前半・後半に分けて', m1:'前半・後半＋月1回は別', mo:'ひと月分まとめて' };
+  const STYLE_LABEL = { half:'前半・後半に分けて', m1:'前半・後半＋月1回は別', mo:'ひと月分まとめて', each:'1件ずつ（まとめない）' };
   function setClientStyle(client, style){
     if(!client || !STYLE_LABEL[style]) return;
     clientStyle[client] = style; persist(LS_CSTYLE, clientStyle);
@@ -877,18 +880,18 @@
       fileKeys(it).forEach(k=>{ if(!onlyNew || !files[k]) files[k] = rec; });
     };
     if(addMode){                                       // 追加分は「入れた」印と保存したPDFだけ。前半／後半の記録は変えない
-      g.inc.forEach(i=>put(i, 'add'));
+      g.inc.forEach(i=>put(i, g.each ? 'each' : 'add'));
     }else{
       (roundDone[ym] = roundDone[ym] || {})[roundHalf] = now;
       if((g.style==='half' || g.part==='h') && roundHalf==='h1'){   // 作り直したら、最後に保存した中身で覚え直す
         (h1Sent[ym] = h1Sent[ym] || {})[g.client] = [...new Set(g.inc.filter(i=>hasDate(items[i])).flatMap(i=>sentKeys(items[i])))];
       }
       (cl[g.client] = cl[g.client] || {})[roundHalf] = now;
-      g.inc.forEach(i=>put(i, roundHalf));
+      g.inc.forEach(i=>put(i, g.each ? 'each' : roundHalf));
       // 前半分で送った分も印を付ける（記録を始める前に前半分を作った月で、前半分の報告書が「遅れた分」に見えないように）
       if(roundHalf==='h2') g.otherHalf.forEach(i=>put(i, 'h1', true));
     }
-    out[g.fileName] = { p:res.pages||0, n:g.inc.length, t:now };
+    if(!g.each) out[g.fileName] = { p:res.pages||0, n:g.inc.length, t:now };   // 1件ずつ写した分はまとめPDFではないので残さない
     const cut = shiftYM(thisYM(), -6);                 // 半年より前の記録は消す
     [h1Sent, roundDone, sentLog, legacyCut].forEach(o=>Object.keys(o).forEach(k=>{ if(k<cut) delete o[k]; }));
     persist(LS_H1, h1Sent); persist(LS_RDONE, roundDone); persist(LS_LOG, sentLog); persist(LS_CUT, legacyCut);
@@ -1017,7 +1020,31 @@
     });
     return out.filter(g=>!g.part || g.total>0 || g.missing.length>0);   // 2つに分けた片方が空なら出さない
   }
+  /* 1件ずつ（まとめない）の取引先（2026-12-21）。まとめPDFは作らず、保存の時に
+     保存先／取引先名／2026年12月／元のファイル名 へ1件ずつそのまま写す（圧縮しない。同じ名前・同じ大きさなら写し直さない）。
+     前半・後半の区別はしない。どちらの提出でも、その月の届いている分を写す（写し済みの分は写し直さないので何度押してもよい） */
+  function makeEachGroup(c){
+    const g = { client:c, style:'each', each:true, part:null, key:c, inc:[], otherMonth:[], otherHalf:[], later:false, guessed:false };
+    items.forEach((it,i)=>{
+      if(it.client!==c) return;
+      if(hasDate(it) && it.date.slice(0,6)!==targetYM) g.otherMonth.push(i);   // 別の月の報告書は、その月を選んだ時に写す
+      else g.inc.push(i);
+    });
+    g.total = g.inc.length + g.otherMonth.length;
+    g.dirName = monthDirName(targetYM);
+    g.fileName = `${safeName(c)}／${g.dirName}`;                          // 画面と結果に出す写し先（保存先の中）
+    g.label = g.fileName;
+    g.ready = !!outDirHandle && g.inc.length>0;                           // 写すにはフォルダが要る（ダウンロードでは分けられない）
+    g.noDate = g.inc.filter(i=>!hasDate(items[i]));
+    const byKey = {};
+    g.inc.forEach(i=>{ const it=items[i]; if(!hasDate(it)) return; const k=it.prop+'|'+it.date; (byKey[k]=byKey[k]||[]).push(i); });
+    g.dups = Object.values(byKey).filter(a=>a.length>1);
+    g.missing = (roundHalf==='h2' && !addMode) ? missingFor(c, 'mo', null, null) : [];   // 出し忘れは後半・月末の時だけ、ひと月分と同じ数え方で
+    g.sig = 'each|'+g.fileName+'|'+g.inc.map(i=>items[i].id).join(',');
+    return g;
+  }
   function makeGroup(c, style, part, m){
+    if(style==='each') return makeEachGroup(c);
     const inPart = it => !part || (part==='m') === (lookupFreq(it.prop)==='1');
     const halfLike = style==='half' || part==='h';                       // 前半分／後半分に分ける
     const g = { client:c, style, part, key:c+(part?'|'+part:''), inc:[], otherMonth:[], otherHalf:[] };   // inc 等は items の番号
@@ -1125,6 +1152,7 @@
           <button onclick="${pick('half')}">前半・後半に分けて提出<small>例：清掃報告書_${m}月前半分_【${esc(g.client)}】</small></button>
           <button onclick="${pick('m1')}">前半・後半に分けて、月1回の物件は別に提出<small>例：清掃報告書_${m}月前半分_【${esc(g.client)}】と 清掃報告書_${m}月_月1回_【${esc(g.client)}】</small></button>
           <button onclick="${pick('mo')}">ひと月分をまとめて提出<small>例：清掃報告書_${m}月分_【${esc(g.client)}】</small></button>
+          <button onclick="${pick('each')}">まとめずに、1件ずつこの取引先のフォルダへ分ける<small>例：保存先／${esc(safeName(g.client))}／${esc(monthDirName(targetYM))}／物件名_日付.pdf</small></button>
         </div></div>`;
     }
     if(g.later){
@@ -1133,8 +1161,12 @@
     }
     const dupSet = new Set(g.dups.flat());
     const open = openGroups.has(g.key) || g.dups.length>0;             // 重複があるときは × を押せるよう開いておく
-    let h = `<div class="cg${g.ready?' ready':''}">${head}<div class="cg-fname">📄 ${esc(g.fileName)}</div>`;
-    const prev = ((sentLog[targetYM]||{}).out||{})[g.fileName];        // 同じ名前で前に保存した記録（上書きになることが分かるように）
+    let h = g.each
+      ? `<div class="cg${g.ready?' ready':''}">${head}<div class="cg-fname">📁 ${outDirHandle ? esc(outDirHandle.name)+'／' : ''}${esc(g.fileName)}</div>`+
+        `<p class="cg-note">まとめPDFは作りません。保存すると、1件ずつ元のまま上のフォルダへ写します（写し済みの報告書は写し直しません）。</p>`+
+        (outDirHandle ? '' : `<div class="cg-warn dup">⚠️ 下の「保存先」でフォルダを選ぶと、ここへ写せます（ダウンロードでは分けられません）。</div>`)
+      : `<div class="cg${g.ready?' ready':''}">${head}<div class="cg-fname">📄 ${esc(g.fileName)}</div>`;
+    const prev = g.each ? null : ((sentLog[targetYM]||{}).out||{})[g.fileName];   // 同じ名前で前に保存した記録（上書きになることが分かるように）
     if(prev) h += `<p class="cg-note">前回 ${fmtMD(prev.t)} に保存（${prev.p}ページ・${prev.n}件）</p>`;
     if(g.notClosed){
       const lb = ymLabel(targetYM);
@@ -1166,7 +1198,7 @@
       : g.guessed ? `前半分で送ったとみなした1回目の報告書 ${g.otherHalf.length}件（このPCに${m}月前半分を保存した記録がないため）`
       : `${m}月前半分で送った報告書 ${g.otherHalf.length}件`);
     if(g.otherMonth.length) skip.push(`${m}月以外の報告書 ${g.otherMonth.length}件`);
-    if(skip.length) h += `<p class="cg-note">※ ${skip.join('、')}は、このPDFに入れていません。</p>`;
+    if(skip.length) h += `<p class="cg-note">※ ${skip.join('、')}は、`+(g.each ? `このフォルダに写していません（その月を選ぶと写せます）。` : `このPDFに入れていません。`)+`</p>`;
     if(g.otherHalf.length){
       const so = openSkip.has(g.key);
       h += `<button class="cg-toggle" onclick="toggleSkip(${gi})">${so?'▼':'▶'} 入れていない報告書を見る（${g.otherHalf.length}件）</button>`;
@@ -1175,7 +1207,10 @@
     }
     if(g.ready){
       const done = savedSig[g.key]===g.sig;
-      h += `<div class="cg-foot"><button class="cg-save" onclick="saveGroup(${gi})"${saving?' disabled':''}>${done?'もう一度保存':'このPDFだけ保存'}</button>`+
+      h += g.each
+        ? `<div class="cg-foot"><button class="cg-save" onclick="saveGroup(${gi})"${saving?' disabled':''}>${done?'もう一度写す':'このフォルダへだけ写す'}</button>`+
+           (done ? `<span class="cg-done">✅ 写しました</span>` : '')+`</div>`
+        : `<div class="cg-foot"><button class="cg-save" onclick="saveGroup(${gi})"${saving?' disabled':''}>${done?'もう一度保存':'このPDFだけ保存'}</button>`+
            (done ? `<span class="cg-done">✅ 保存しました</span>` : '')+`</div>`;
     }
     return h+'</div>';
@@ -1656,7 +1691,7 @@
       val.textContent='未設定（ブラウザのダウンロード先）';
       pick.textContent='フォルダを選ぶ'; clr.style.display='none';
     }
-    updateSaveState();                                // ボタンの「保存／ダウンロード」の言い方を合わせる
+    renderGroups();                                   // ボタンの「保存／ダウンロード」の言い方と、1件ずつ写す取引先の準備（フォルダが要る）を合わせる
     renderDrive();
   }
   async function pickSaveDir(){
@@ -2049,7 +2084,7 @@
                  mid:'約170DPIに再圧縮。印刷も十分で標準より軽い',
                  lite:'約130DPIに再圧縮。画面確認・大量送付向き（最も軽い）' };
     let t=desc[quality];
-    const sizes=_groups.filter(g=>g.ready).map(g=>estBytes(g.inc.map(i=>items[i])));
+    const sizes=_groups.filter(g=>g.ready && !g.each).map(g=>estBytes(g.inc.map(i=>items[i])));   // 1件ずつ写す分は画質に関係ない
     if(sizes.length){
       const b=Math.max(...sizes);
       t+=` ｜ 推定サイズ：${sizes.length>1?'いちばん大きいPDFで':''}約 ${fmtSize(b)}`+(b>25*1048576?'（⚠️ 25MB超）':'');
@@ -2065,10 +2100,17 @@
     const verb=outDirHandle ? '保存' : 'ダウンロード';
     const btn=document.getElementById('btnMerge');
     btn.disabled = !ready.length || saving;
-    btn.textContent = ready.length ? `📚 ${ready.length}つのPDFをまとめて${verb}` : `📚 まとめて${verb}`;   // 1社で2つ作る取引先があるので「社」ではなく数
+    const nPdf=ready.filter(g=>!g.each).length, nEach=ready.filter(g=>g.each).length;
+    // 1社で2つ作る取引先があるので「社」ではなく数。1件ずつ写す取引先は別に数える（2026-12-21）
+    btn.textContent = !ready.length ? `📚 まとめて${verb}`
+      : !nEach ? `📚 ${nPdf}つのPDFをまとめて${verb}`
+      : !nPdf ? `📁 ${nEach}社の報告書を1件ずつ写す`
+      : `📚 ${nPdf}つのPDFを${verb}＋${nEach}社を1件ずつ写す`;
     const hints=[];
     const need=_groups.filter(g=>!g.style).length;
     if(need) hints.push(`まとめ方が未設定の取引先が${need}社あります（選ぶまで保存されません）。`);
+    const eachNoDir=_groups.filter(g=>g.each && g.inc.length && !outDirHandle).length;
+    if(eachNoDir) hints.push(`「1件ずつ（まとめない）」の取引先が${eachNoDir}社あります。保存先のフォルダを選ぶと写せます。`);
     if(ready.length>1 && !outDirHandle){
       hints.push(canPickDir ? '「フォルダを選ぶ」で保存先を決めておくと、全部のPDFがそのフォルダに直接入ります。'
                             : '「複数のファイルのダウンロード」の確認が出たら「許可」を押してください。');
@@ -2084,6 +2126,7 @@
   // 1社分のPDFを作って保存する。保存先フォルダに書けなければダウンロードに切り替える
   // 組み立てたあと・書き込む前に、前の同じ名前のPDFよりページが減っていないかくらべる（2026-12-08）
   async function saveOne(g){
+    if(g.each) return copyEach(g);
     const list=g.inc.map(i=>items[i]);
     const out = quality==='hi' ? await buildLossless(list) : await buildCompressed(QCFG[quality], list);
     const bytes = await out.save();
@@ -2097,6 +2140,27 @@
     savedSig[g.key]=g.sig;
     recordSaved(g, { pages, size:bytes.length });
     return { name:g.fileName, pages, size:bytes.length, toDir };
+  }
+  /* 1件ずつ（まとめない）の取引先：保存先／取引先名／2026年12月／元のファイル名 へそのまま写す（2026-12-21）。
+     圧縮しない。同じ名前・同じ大きさのファイルがもうあれば写し直さない。書けなければ途中で止めて知らせる */
+  async function copyEach(g){
+    const res = { name:g.fileName, each:true, total:g.inc.length, copied:0, toDir:true };
+    let st=await outDirHandle.queryPermission({mode:'readwrite'});
+    if(st!=='granted') st=await outDirHandle.requestPermission({mode:'readwrite'});
+    if(st!=='granted') throw new Error('保存先のフォルダに書く許可がありませんでした');
+    const cdir = await outDirHandle.getDirectoryHandle(safeName(g.client), {create:true});
+    const md = await cdir.getDirectoryHandle(g.dirName, {create:true});
+    for(const i of g.inc){
+      const it = items[i];
+      let same = false;
+      try{ same = (await (await md.getFileHandle(it.name)).getFile()).size === it.bytes.byteLength; }catch(e){}
+      if(same) continue;
+      const w = await (await md.getFileHandle(it.name, {create:true})).createWritable();
+      await w.write(it.bytes); await w.close(); res.copied++;
+    }
+    savedSig[g.key]=g.sig;
+    recordSaved(g, {});
+    return res;
   }
   /* 同じ名前で前に保存したPDFのページ数。記録が無ければ、保存先フォルダにある同じ名前のファイルを読んで数える。
      読めない時は null（確認なしで進む） */
@@ -2138,21 +2202,24 @@
     const done=[];
     try{
       for(const [k,g] of list.entries()){
-        setStatus('ok', (list.length>1 ? `${k+1}/${list.length}つ目　` : '')+`「${g.fileName}」を作っています…`+
-          (quality==='hi' ? '' : '\n（軽量化しているので少し時間がかかります）'), 'saveStatus');
+        setStatus('ok', (list.length>1 ? `${k+1}/${list.length}つ目　` : '')+
+          (g.each ? `「${g.fileName}」へ1件ずつ写しています…` :
+          `「${g.fileName}」を作っています…`+(quality==='hi' ? '' : '\n（軽量化しているので少し時間がかかります）')), 'saveStatus');
         const r=await saveOne(g);
         done.push(r);
         if(!r.skipped && !r.toDir && k<list.length-1) await new Promise(res=>setTimeout(res,700));   // ダウンロードが続くと止められることがあるので少し間をあける
       }
       const saved=done.filter(r=>!r.skipped), skipped=done.filter(r=>r.skipped);
-      const over=saved.filter(r=>r.size>25*1048576);
-      const inDir=saved.filter(r=>r.toDir).length;
+      const pdfs=saved.filter(r=>!r.each), eachs=saved.filter(r=>r.each);   // まとめPDFと、1件ずつ写した取引先は分けて知らせる（2026-12-21）
+      const over=pdfs.filter(r=>r.size>25*1048576);
+      const inDir=saved.filter(r=>r.toDir).length, pdfInDir=pdfs.filter(r=>r.toDir).length;
       const lines=[];
-      if(saved.length){                                // 数えるのは実際に保存した分だけ。全部上書きしなかった時は ✅ を出さない
-        lines.push(`✅ ${saved.length}件のPDFを`+(inDir===saved.length ? `「${outDirHandle.name}」フォルダに保存しました` : 'ダウンロードしました'));
-        if(outDirHandle && inDir<saved.length) lines.push('（フォルダに書けなかった分はダウンロードしました）');
+      if(pdfs.length){                                 // 数えるのは実際に保存した分だけ。全部上書きしなかった時は ✅ を出さない
+        lines.push(`✅ ${pdfs.length}件のPDFを`+(pdfInDir===pdfs.length ? `「${outDirHandle.name}」フォルダに保存しました` : 'ダウンロードしました'));
+        if(outDirHandle && pdfInDir<pdfs.length) lines.push('（フォルダに書けなかった分はダウンロードしました）');
       }
-      saved.forEach(r=>lines.push(`・${r.name}（${r.pages}ページ / ${fmtSize(r.size)}）`));
+      pdfs.forEach(r=>lines.push(`・${r.name}（${r.pages}ページ / ${fmtSize(r.size)}）`));
+      eachs.forEach(r=>lines.push(`📁 「${outDirHandle.name}／${r.name}」へ1件ずつ写しました（${r.total}件。そのうち新しく写したのは${r.copied}件）`));
       skipped.forEach(r=>lines.push(`・（上書きしませんでした）${r.name}`));
       if(over.length) lines.push('⚠️ 25MBを超えたPDFがあります。「軽量」を選んで作り直すか、分けて送ってください。');
       const kept = inDir ? await keepOriginals() : null;
