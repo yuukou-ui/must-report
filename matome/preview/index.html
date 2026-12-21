@@ -482,6 +482,7 @@
         <button class="drv-go" id="drvGo" onclick="loadFromDrive()">☁ 読み込む</button>
         <div class="drv-dir"><span id="drvDir"></span><button onclick="pickSrcDir()">フォルダを変える</button></div>
         <div class="drv-dir" id="drvKeep"><span id="drvKeepVal"></span><button id="drvKeepPick" onclick="pickSaveDir()">保存先を選ぶ</button></div>
+        <div class="drv-dir" id="drvKeyRow" style="display:none"><span>🔑 会社のドライブの合言葉がまだです（「個別報告書に残した」知らせを送るのに使います）</span><button onclick="if(askDriveKey()) renderDriveKey()">合言葉を入れる</button></div>
       </div>
     </div>
     <div class="drv-or" id="drvOr" style="display:none">または、PDFを直接入れる</div>
@@ -1908,7 +1909,41 @@
   const DRIVE_ROOT = /\/preview\//.test(location.pathname) ? '清掃報告書_検証用' : '清掃報告書';
   // 受け取り口（報告書ツールと同じ）。会社PCへ写し終えた報告書を知らせ、ドライブがいっぱいの時に片付けてよい分にしてもらう
   const DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzH7vErm8F03s13nraFCnw-nQi3CNGu-4tLaN1XP5ffz3fPi2akLapWKtQmm9GEeqehBQ/exec';
-  const DRIVE_KEY = 'bHPfxkZiZxzHKMnKqoKGGMEp';
+  /* 受け取り口の合言葉（2026-12-21 変更）。
+     以前はこのページに直接書いていたが、ページは誰でも中を見られるため、合言葉を作り直し、
+     端末ごとに1回だけ入れてもらって、その端末の中（localStorage）にだけ置く形にした。
+     入れ方：① 設定用リンク（このページのアドレスの後ろに「#k=合言葉」）を開く　② 画面の「合言葉を入れる」から打つ・貼る
+     合言葉は「XXXX-XXXX-XXXX」（英大文字と数字の12文字）。小文字・空白・ハイフン抜けで入れても直して覚える。
+     報告書ツールとまとめツールは同じサイトなので、同じブラウザならどちらで入れても両方に効く */
+  const DRIVE_KEY_LS = 'must_drive_key';
+  function normDriveKey(s){
+    s = String(s||'');
+    const m = /(?:^|[#&?])k=([^&#\s]+)/.exec(s);                  // リンクを丸ごと貼った時は k= のあとだけ使う
+    let v; try{ v = decodeURIComponent(m ? m[1] : s); }catch(e){ v = m ? m[1] : s; }
+    v = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return v.length===12 ? v.slice(0,4)+'-'+v.slice(4,8)+'-'+v.slice(8) : '';
+  }
+  function driveKey(){ try{ return localStorage.getItem(DRIVE_KEY_LS) || ''; }catch(e){ return ''; } }
+  function saveDriveKey(v){ try{ localStorage.setItem(DRIVE_KEY_LS, v); return true; }catch(e){ return false; } }
+  function askDriveKey(){
+    const v = prompt('会社のドライブの合言葉を入れてください。\n（XXXX-XXXX-XXXX の12文字。会社から届いた設定用リンクを丸ごと貼っても大丈夫です）', '');
+    if(v===null) return false;
+    const k = normDriveKey(v);
+    if(!k){ alert('合言葉の形が違います。英字と数字の12文字を、もう一度確かめて入れてください。'); return false; }
+    if(!saveDriveKey(k)){ alert('この画面では合言葉を覚えられませんでした（プライベートブラウズなど）。いつもの開き方で開いてから入れてください。'); return false; }
+    return true;
+  }
+  (function takeKeyFromLink(){                                   // 設定用リンクで開いた時：合言葉を覚えて、アドレスからすぐ消す
+    if(!/(?:^|[#&])k=/.test(location.hash.slice(1))) return;
+    const k = normDriveKey(location.hash);
+    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    if(k && saveDriveKey(k)) alert('会社のドライブの合言葉を、この画面で開いた報告書ツール・まとめツールに覚えさせました。');
+    else alert('設定用リンクの合言葉を読み取れませんでした。リンクをもう一度開くか、会社に確かめてください。');
+  })();
+  function renderDriveKey(){                                    // 合言葉がまだの時だけ、ドライブ欄に入れ口を出す
+    const row=document.getElementById('drvKeyRow'); if(row) row.style.display = driveKey() ? 'none' : '';
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', renderDriveKey); else renderDriveKey();
   const DRIVE_TEST = /\/preview\//.test(location.pathname) || location.hostname==='localhost';
   // 受け取り口（会社用Gmail）は 10/19 に会社PCでの通し確認が済んだので、2026-10-30 に本番でも出すようにした
   const DRIVE_ON = true;
@@ -2385,6 +2420,7 @@
       const kept = inDir ? await keepOriginals() : null;
       if(kept && kept.err) lines.push('⚠️ 「個別報告書」フォルダに残せませんでした（次に保存した時にもう一度残します）');
       else if(kept && kept.copied) lines.push(`🗄 「個別報告書」フォルダに ${kept.copied}件を残しました`);
+      if(kept && kept.nokey) lines.push('🔑 会社のドライブの合言葉がまだなので、「残した」知らせは送っていません（ドライブ欄の「合言葉を入れる」から入れると、次に保存した時に送ります）');
       setStatus(over.length || (kept && kept.err) ? 'ng' : 'ok', lines.join('\n'), 'saveStatus');
     }catch(err){
       const n=done.filter(r=>!r.skipped).length;
@@ -2417,13 +2453,14 @@
         (byMonth[it.driveMonth] = byMonth[it.driveMonth] || []).push({ n:it.name, s:it.bytes.byteLength });
       }
     }catch(e){ return { err:true, copied }; }
-    if(DRIVE_URL){
+    const key = driveKey();                            // 合言葉がまだのPCでは知らせない（知らせが無い報告書は、ドライブで消されないだけ）
+    if(DRIVE_URL && key){
       for(const [month, files] of Object.entries(byMonth)){
         // 届かなくても、次に保存した時にもう一度知らせる（知らせが無い報告書は、ドライブで消されないだけ）
-        try{ await fetch(DRIVE_URL, { method:'POST', body:JSON.stringify({ k:DRIVE_KEY, act:'kept', month, files, test:DRIVE_TEST }) }); }catch(e){}
+        try{ await fetch(DRIVE_URL, { method:'POST', body:JSON.stringify({ k:key, act:'kept', month, files, test:DRIVE_TEST }) }); }catch(e){}
       }
     }
-    return { copied };
+    return { copied, nokey: !!DRIVE_URL && !key && Object.keys(byMonth).length>0 };
   }
 
   /* 無劣化：各PDFのページをそのままコピー（今までどおり） */

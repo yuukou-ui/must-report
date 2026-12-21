@@ -281,6 +281,7 @@
   .done-drive.ok{ color:#137a43; }
   .done-drive.busy{ color:var(--muted); }
   .done-drive.wait{ color:#b3500a; }
+  .done-drive.nokey{ color:#b3500a; text-decoration:underline; cursor:pointer; }   /* 合言葉がまだの端末だけ。押すと入れられる */
   /* 押す前に「共有シートが出るのか／保存になるのか」を知らせる一行 */
   .share-way{ font-weight:700; }
   .share-way.ok{ color:#137a43; }
@@ -1309,7 +1310,37 @@
      電波が無い／途中でアプリを閉じた時は端末（IndexedDB）に預けておき、開いた時・電波が戻った時に送り直す。
      DRIVE_URL が空のあいだは何もしない。 */
   const DRIVE_URL = 'https://script.google.com/macros/s/AKfycbzH7vErm8F03s13nraFCnw-nQi3CNGu-4tLaN1XP5ffz3fPi2akLapWKtQmm9GEeqehBQ/exec';
-  const DRIVE_KEY = 'bHPfxkZiZxzHKMnKqoKGGMEp';            // 受け取り口と同じ合言葉
+  /* 受け取り口の合言葉（2026-12-21 変更）。
+     以前はこのページに直接書いていたが、ページは誰でも中を見られるため、合言葉を作り直し、
+     端末ごとに1回だけ入れてもらって、その端末の中（localStorage）にだけ置く形にした。
+     入れ方：① 設定用リンク（このページのアドレスの後ろに「#k=合言葉」）を開く　② 画面の「合言葉を入れる」から打つ・貼る
+     合言葉は「XXXX-XXXX-XXXX」（英大文字と数字の12文字）。小文字・空白・ハイフン抜けで入れても直して覚える。
+     報告書ツールとまとめツールは同じサイトなので、同じブラウザならどちらで入れても両方に効く */
+  const DRIVE_KEY_LS = 'must_drive_key';
+  function normDriveKey(s){
+    s = String(s||'');
+    const m = /(?:^|[#&?])k=([^&#\s]+)/.exec(s);                  // リンクを丸ごと貼った時は k= のあとだけ使う
+    let v; try{ v = decodeURIComponent(m ? m[1] : s); }catch(e){ v = m ? m[1] : s; }
+    v = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return v.length===12 ? v.slice(0,4)+'-'+v.slice(4,8)+'-'+v.slice(8) : '';
+  }
+  function driveKey(){ try{ return localStorage.getItem(DRIVE_KEY_LS) || ''; }catch(e){ return ''; } }
+  function saveDriveKey(v){ try{ localStorage.setItem(DRIVE_KEY_LS, v); return true; }catch(e){ return false; } }
+  function askDriveKey(){
+    const v = prompt('会社のドライブの合言葉を入れてください。\n（XXXX-XXXX-XXXX の12文字。会社から届いた設定用リンクを丸ごと貼っても大丈夫です）', '');
+    if(v===null) return false;
+    const k = normDriveKey(v);
+    if(!k){ alert('合言葉の形が違います。英字と数字の12文字を、もう一度確かめて入れてください。'); return false; }
+    if(!saveDriveKey(k)){ alert('この画面では合言葉を覚えられませんでした（プライベートブラウズなど）。いつもの開き方で開いてから入れてください。'); return false; }
+    return true;
+  }
+  (function takeKeyFromLink(){                                   // 設定用リンクで開いた時：合言葉を覚えて、アドレスからすぐ消す
+    if(!/(?:^|[#&])k=/.test(location.hash.slice(1))) return;
+    const k = normDriveKey(location.hash);
+    try{ history.replaceState(null, '', location.pathname); }catch(e){}
+    if(k && saveDriveKey(k)) alert('会社のドライブの合言葉を、この画面で開いた報告書ツール・まとめツールに覚えさせました。');
+    else alert('設定用リンクの合言葉を読み取れませんでした。リンクをもう一度開くか、会社に確かめてください。');
+  })();
   const DRIVE_TEST = /\/preview\//.test(location.pathname) || location.hostname==='localhost';   // 検証用は別フォルダへ
   const UPQ_DB = 'must-upq'+(DRIVE_TEST?'-pv':'');
   function upTx(mode, fn){
@@ -1332,8 +1363,12 @@
     el.className='done-drive show '+kind;
     el.textContent = kind==='ok'   ? '☁ 会社のドライブにも保存しました'
                    : kind==='busy' ? '☁ 会社のドライブへ送っています…'
+                   : kind==='nokey' ? '☁ 会社のドライブにつなぐ設定がまだです（ここを押して合言葉を入れる）。未送信の'+n+'件は、入れるとすぐ送ります'
                    : '☁ 会社のドライブへは未送信 '+n+'件（電波が戻ると自動で送ります）';
   }
+  document.getElementById('doneDrive').addEventListener('click', ()=>{      // 合言葉がまだの時だけ、押すと入れられる
+    if(!driveKey() && askDriveKey()) flushDrive();
+  });
   async function queueDrive(blob, name, date){
     if(!DRIVE_URL || !blob) return;
     driveState('busy');
@@ -1348,7 +1383,8 @@
   async function sendDrive(rec){
     try{
       // 本文を文字列で送ると「単純なリクエスト」になり、Apps Script でも事前確認なしで受け取れる
-      const r=await fetch(DRIVE_URL,{ method:'POST', body:JSON.stringify({ k:DRIVE_KEY, name:rec.name, date:rec.date, test:DRIVE_TEST, pdf:rec.pdf }) });
+      const k=driveKey(); if(!k) return false;          // 合言葉が無い端末は送らない（預かったまま）
+      const r=await fetch(DRIVE_URL,{ method:'POST', body:JSON.stringify({ k, name:rec.name, date:rec.date, test:DRIVE_TEST, pdf:rec.pdf }) });
       const j=await r.json();
       return !!(j && j.ok);
     }catch(e){ return false; }
@@ -1356,6 +1392,10 @@
   let _flushing=false;
   async function flushDrive(){
     if(!DRIVE_URL || _flushing) return;
+    if(!driveKey()){                                   // 合言葉がまだの端末：送らずに預かったまま。送ったあとの画面で入れてもらう
+      try{ const n=await upTx('readonly', st=>st.count()); if(n) driveState('nokey', n); }catch(e){}
+      return;
+    }
     _flushing=true;
     try{
       for(let round=0; round<3; round++){              // 送っている間に増えた・送り直された分も続けて送る
