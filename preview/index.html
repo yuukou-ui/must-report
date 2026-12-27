@@ -1278,6 +1278,7 @@
     const file=new File([_pdfBlob], _pdfName, {type:'application/pdf'});
     try{
       _shareMode='share';
+      holdDrive(_pdfBlob, _pdfName, (val('f_date')||'').replace(/-/g,''));   // LINEへ移ったまま戻らなくても残るよう、先に端末へ預ける（待たない）
       _sending=true; saveDraft();   // LINEへ移っている間にアプリが落ちても「送る途中だった」と分かるよう控えに印を付ける
       if(navigator.canShare && navigator.canShare({files:[file]})){
         // title は一旦戻した（2026-08-15）。titleを外したところ、iPhoneの共有シートから
@@ -1293,11 +1294,13 @@
       }
       _sending=false;
       showDone();      // 送信までいけたら完了パネルへ切り替える（キャンセル時はここに来ない）
-      queueDrive(_pdfBlob, _pdfName, (val('f_date')||'').replace(/-/g,''));   // 同じPDFを会社のドライブへも
+      const h=_hold; _hold=null;
+      queueDrive(_pdfBlob, _pdfName, (val('f_date')||'').replace(/-/g,'')).then(()=>dropHold(h));   // 同じPDFを会社のドライブへも。預けた控えはもう要らない
       queueRecord();                                                          // 撮影時刻の記録を別アカウントへ（業務管理）
     }catch(e){
       /* ユーザーが共有をキャンセルした場合など。入力は残すので、「送る途中」の印だけ外して控え直す */
       _sending=false; saveDraft();
+      const h=_hold; _hold=null; dropHold(h);        // 送るのをやめたので、先に預けた控えは捨てる
     }
   }
 
@@ -1346,20 +1349,46 @@
     flushDrive();
   }
   async function sendDrive(rec){
+    const ac=new AbortController(), tm=setTimeout(()=>ac.abort(), 120000);   // 電波が弱くて止まったままだと、あとの分も送れなくなるので2分で打ち切る
     try{
       // 本文を文字列で送ると「単純なリクエスト」になり、Apps Script でも事前確認なしで受け取れる
-      const r=await fetch(DRIVE_URL,{ method:'POST', body:JSON.stringify({ k:DRIVE_KEY, name:rec.name, date:rec.date, test:DRIVE_TEST, pdf:rec.pdf }) });
+      const r=await fetch(DRIVE_URL,{ method:'POST', signal:ac.signal, body:JSON.stringify({ k:DRIVE_KEY, name:rec.fname||rec.name, date:rec.date, test:DRIVE_TEST, pdf:rec.pdf }) });
       const j=await r.json();
       return !!(j && j.ok);
-    }catch(e){ return false; }
+    }catch(e){ return false; }finally{ clearTimeout(tm); }
   }
-  let _flushing=false;
+  /* 送る前の控え（2026-12-27 追加）
+     今までは「LINEへ送れた」とスマホが知らせてから端末に預けていた。LINEへ移ったまま報告書ツールに戻らず、
+     裏で閉じられると知らせが来ないので、LINEには届いてドライブには入らないことがあった。
+     そこで共有シートを出す前に預けておく（名前の頭に hold: を付け、送れたか分かるまではドライブへ送らない）。
+     ・送れた → いつもの預かり箱に入れて、控えは消す　・やめた → 控えを消す
+     ・どちらか分からないまま閉じられた → 次に開いた時にドライブへ送る（抜けるより、余分に1件入る方がよい）
+     ・戻ってきて10秒たっても知らせが来ない → ドライブへ送る */
+  let _hold=null;                                      // いま結果を待っている控え { key, put, left }
+  function holdDrive(blob, name, date){
+    if(!DRIVE_URL || !blob) return;
+    const h={ key:'hold:'+name, left:false };
+    h.put=blobToB64(blob).then(pdf=>upTx('readwrite', st=>st.put({ name:h.key, fname:name, date, pdf, t:Date.now() }))).catch(()=>{});
+    _hold=h;
+  }
+  async function dropHold(h){
+    if(!h) return;
+    await h.put;
+    if(_hold && _hold.key===h.key) return;             // 同じ報告書をもう送り直している時は、新しい控えを消さない
+    try{ await upTx('readwrite', st=>st.delete(h.key)); }catch(e){}
+  }
+  document.addEventListener('visibilitychange', ()=>{
+    const h=_hold; if(!h) return;
+    if(document.hidden){ h.left=true; return; }
+    if(h.left) setTimeout(()=>{ if(_hold===h && !document.hidden){ _hold=null; h.put.then(flushDrive); } }, 10000);
+  });
+  let _flushing=false, _retry=0;
   async function flushDrive(){
     if(!DRIVE_URL || _flushing) return;
     _flushing=true;
     try{
       for(let round=0; round<3; round++){              // 送っている間に増えた・送り直された分も続けて送る
-        const keys=await upTx('readonly', st=>st.getAllKeys());   // 中身は1件ずつ読む（何件も溜まった時に一度に抱えない）
+        const keys=(await upTx('readonly', st=>st.getAllKeys())).filter(k=>!(_hold && _hold.key===k));   // 結果待ちの控えは除く。中身は1件ずつ読む（何件も溜まった時に一度に抱えない）
         if(!keys.length) break;
         let left=0;
         for(const key of keys){
@@ -1370,8 +1399,10 @@
             await upTx('readwrite', st=>{ const g=st.get(rec.name); g.onsuccess=()=>{ if(g.result && g.result.t===rec.t) st.delete(rec.name); }; });
           }else left++;
         }
-        const now=await upTx('readonly', st=>st.count());
+        const now=(await upTx('readonly', st=>st.getAllKeys())).filter(k=>!(_hold && _hold.key===k)).length;
         driveState(now?'wait':'ok', now);
+        if(!left) _retry=0;
+        else if(_retry<10){ _retry++; setTimeout(flushDrive, 60000); }   // 開いたままなら1分おきに試す（10回まで）
         if(left) break;                                // 送れなかった＝電波が無い等。次のきっかけを待つ
       }
     }catch(e){}
@@ -1732,6 +1763,27 @@
     if(document.hidden){ saveDraft(); }              // 写真を選びに離れる直前に確実に控える
     else { refreshDate(); render(); flushDrive(); flushRecord(); }  // 戻ってきた時に清掃日を取り直す（日をまたいでも古い日付が残らない）・預かり分を送る
   });
+  /* 新しい版への自動切り替え（2026-12-27 追加）
+     画面を開いたままだと、直した内容がいつまでも出てこない。開いた時・戻ってきた時・1時間おきに、
+     公開中のページの日付とこの画面の日付を比べ、新しければ読み込み直す。
+     作業中（入力・写真・送信の途中）と、さわってから20秒以内は切り替えず、次の機会に回す。同じ版への読み直しは1回だけ */
+  let _lastTouch=0;
+  ['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev, ()=>{ _lastTouch=Date.now(); }, true));
+  async function autoUpdate(){
+    try{
+      if(!/^https?:$/.test(location.protocol)) return;
+      const r=await fetch(location.pathname, { method:'HEAD', cache:'no-store' });
+      const live=Date.parse(r.headers.get('last-modified')||''), mine=Date.parse(document.lastModified);
+      if(!r.ok || !live || !mine || live-mine<2000) return;
+      if(sessionStorage.getItem('must_auto_upd')===String(live)) return;
+      if(Date.now()-_lastTouch<20000 || !(!photos.length && !val('f_place').trim() && !val('f_notes').trim() && !checkedWorks().length && !_sending && !_hold && !_flushing && document.getElementById('inputView').style.display!=='none')){ setTimeout(autoUpdate, 60000); return; }
+      sessionStorage.setItem('must_auto_upd', String(live));
+      location.reload();
+    }catch(e){}                                        // 電波が無い時などは、今の画面のまま使える
+  }
+  setTimeout(autoUpdate, 2500);
+  setInterval(autoUpdate, 3600000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) autoUpdate(); });
 </script>
 </body>
 </html>

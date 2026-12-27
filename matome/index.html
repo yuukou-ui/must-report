@@ -388,7 +388,7 @@
     <p class="hint">取引先名をタップで開閉。右の欄＝その取引先のまとめ方、✎＝物件名・取引先の変更、×＝登録の削除。誤って登録した物件はここで直せます。</p>
   </div>
 
-
+  <p class="hint" id="pageVer" style="text-align:center"></p>
 </div>
 
 <!-- 新規物件の取引先・頻度を確認するモーダル -->
@@ -2313,6 +2313,30 @@
   renderAll();        // 起動時に登録一覧・画質ヒント・月ごとの状態（記録だけの形）などを表示
   restoreSaveDir();   // 前回選んだ保存先フォルダを呼び戻す（未対応ブラウザでは行ごと隠れる）
   initDrive();        // ドライブの同期フォルダ（前回選んだもの）を呼び戻し、読む許可があれば月ごとの状態を読み直す
+  // いま開いている画面の版（公開した日時）。古い画面のままかどうかを見分けるため（2026-12-27）
+  { const d=new Date(document.lastModified);
+    if(!isNaN(d)) document.getElementById('pageVer').textContent=`この画面の版：${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`; }
+  /* 新しい版への自動切り替え（2026-12-27 追加）
+     画面を開いたままだと、直した内容がいつまでも出てこない。開いた時・戻ってきた時・1時間おきに、
+     公開中のページの日付とこの画面の日付を比べ、新しければ読み込み直す。
+     作業中（PDFの取り込み・保存の途中）と、さわってから20秒以内は切り替えず、次の機会に回す。同じ版への読み直しは1回だけ */
+  let _lastTouch=0;
+  ['pointerdown','keydown','input'].forEach(ev=>document.addEventListener(ev, ()=>{ _lastTouch=Date.now(); }, true));
+  async function autoUpdate(){
+    try{
+      if(!/^https?:$/.test(location.protocol)) return;
+      const r=await fetch(location.pathname, { method:'HEAD', cache:'no-store' });
+      const live=Date.parse(r.headers.get('last-modified')||''), mine=Date.parse(document.lastModified);
+      if(!r.ok || !live || !mine || live-mine<2000) return;
+      if(sessionStorage.getItem('must_auto_upd')===String(live)) return;
+      if(Date.now()-_lastTouch<20000 || !(!items.length && !saving && !drvBusy && ![...document.querySelectorAll('.modal-bg')].some(m=>getComputedStyle(m).display!=='none'))){ setTimeout(autoUpdate, 60000); return; }
+      sessionStorage.setItem('must_auto_upd', String(live));
+      location.reload();
+    }catch(e){}                                        // 電波が無い時などは、今の画面のまま使える
+  }
+  setTimeout(autoUpdate, 2500);
+  setInterval(autoUpdate, 3600000);
+  document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) autoUpdate(); });
 </script>
 </body>
 </html>
