@@ -372,6 +372,7 @@
     </div>
     <button class="btn-merge" id="btnMerge" onclick="saveAll()" disabled>📚 まとめて保存</button>
     <p class="hint" id="saveHint"></p>
+    <button class="btn-copy" id="btnTidy" onclick="tidyOld()" style="display:none">🗂 前に保存した分も取引先ごとに分ける</button>
     <div class="status" id="saveStatus"></div>
   </div>
 
@@ -1687,9 +1688,11 @@
     if(outDirHandle){
       val.textContent='📁 '+outDirHandle.name+' に保存します';
       pick.textContent='変更'; clr.style.display='';
+      document.getElementById('btnTidy').style.display='';
     }else{
       val.textContent='未設定（ブラウザのダウンロード先）';
       pick.textContent='フォルダを選ぶ'; clr.style.display='none';
+      document.getElementById('btnTidy').style.display='none';
     }
     renderGroups();                                   // ボタンの「保存／ダウンロード」の言い方と、1件ずつ写す取引先の準備（フォルダが要る）を合わせる
     renderDrive();
@@ -1718,13 +1721,21 @@
     renderSaveDir();
   }
   /* 保存先フォルダへ書き込む。権限が無ければその場で求め、断られたらダウンロードに切り替える */
-  async function saveToDir(bytes, name){
+  /* 保存先の中の置き場所（2026-12-28 変更。前は まとめPDF＝保存先の直下、1件ずつの控え＝個別報告書／月 だった）
+       保存先／取引先名／2026年12月／清掃報告書_12月後半分_【取引先名】.pdf
+       保存先／取引先名／2026年12月／個別報告書／物件名_20261219.pdf  （1件ずつの取引先は月のフォルダに直接入る）
+     前に直下へ保存したPDFは動かさない・消さない */
+  async function clientMonthDir(client, month, create){
+    const c=await outDirHandle.getDirectoryHandle(safeName(client), {create});
+    return c.getDirectoryHandle(month, {create});
+  }
+  async function saveToDir(bytes, name, client){
     if(!outDirHandle) return false;
     try{
       let st=await outDirHandle.queryPermission({mode:'readwrite'});
       if(st!=='granted') st=await outDirHandle.requestPermission({mode:'readwrite'});
       if(st!=='granted') return false;
-      const fh=await outDirHandle.getFileHandle(name,{create:true});
+      const fh=await (await clientMonthDir(client, monthDirName(targetYM), true)).getFileHandle(name,{create:true});
       const w=await fh.createWritable();
       await w.write(bytes); await w.close();
       return true;
@@ -1778,7 +1789,7 @@
     const kp=document.getElementById('drvKeep');
     kp.classList.toggle('warn', !outDirHandle);
     document.getElementById('drvKeepVal').textContent = outDirHandle
-      ? `🗄 1件ずつの報告書は「${outDirHandle.name}／個別報告書」にも残します`
+      ? `🗄 1件ずつの報告書は「${outDirHandle.name}」の取引先ごとのフォルダにも残します`
       : '🗄 保存先を選ぶと、1件ずつの報告書も会社PCに残せます';
     document.getElementById('drvKeepPick').style.display = outDirHandle ? 'none' : '';
     // 読み込むボタンには「1 今回の提出」で選んだものをそのまま出す
@@ -2131,15 +2142,15 @@
     const out = quality==='hi' ? await buildLossless(list) : await buildCompressed(QCFG[quality], list);
     const bytes = await out.save();
     const pages = out.getPageCount();
-    const prev = await prevPages(g.fileName);
+    const prev = await prevPages(g.fileName, g.client);
     if(prev && pages < prev.p && !await askOverwrite(g.fileName, prev, pages)){
       return { name:g.fileName, skipped:true };        // 上書きしない → 書き込みも記録もしない
     }
-    const toDir = await saveToDir(bytes, g.fileName);
+    const toDir = await saveToDir(bytes, g.fileName, g.client);
     if(!toDir) download(bytes, g.fileName);
     savedSig[g.key]=g.sig;
     recordSaved(g, { pages, size:bytes.length });
-    return { name:g.fileName, pages, size:bytes.length, toDir };
+    return { name:g.fileName, folder:safeName(g.client)+'／'+monthDirName(targetYM), pages, size:bytes.length, toDir };
   }
   /* 1件ずつ（まとめない）の取引先：保存先／取引先名／2026年12月／元のファイル名 へそのまま写す（2026-12-21）。
      圧縮しない。同じ名前・同じ大きさのファイルがもうあれば写し直さない。書けなければ途中で止めて知らせる */
@@ -2164,7 +2175,7 @@
   }
   /* 同じ名前で前に保存したPDFのページ数。記録が無ければ、保存先フォルダにある同じ名前のファイルを読んで数える。
      読めない時は null（確認なしで進む） */
-  async function prevPages(name){
+  async function prevPages(name, client){
     const rec = ((sentLog[targetYM]||{}).out||{})[name];
     if(rec && rec.p) return { p:rec.p, t:rec.t };
     if(!outDirHandle) return null;
@@ -2172,7 +2183,10 @@
       let st=await outDirHandle.queryPermission({mode:'readwrite'});
       if(st!=='granted') st=await outDirHandle.requestPermission({mode:'readwrite'});   // このあと保存する時と同じ許可
       if(st!=='granted') return null;
-      const f = await (await outDirHandle.getFileHandle(name)).getFile();
+      let fh;
+      try{ fh = await (await clientMonthDir(client, monthDirName(targetYM), false)).getFileHandle(name); }
+      catch(e){ fh = await outDirHandle.getFileHandle(name); }                          // 12/28 より前に直下へ保存した分
+      const f = await fh.getFile();
       const doc = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption:true });
       return { p:doc.getPageCount(), t:f.lastModified };
     }catch(e){ return null; }
@@ -2215,16 +2229,16 @@
       const inDir=saved.filter(r=>r.toDir).length, pdfInDir=pdfs.filter(r=>r.toDir).length;
       const lines=[];
       if(pdfs.length){                                 // 数えるのは実際に保存した分だけ。全部上書きしなかった時は ✅ を出さない
-        lines.push(`✅ ${pdfs.length}件のPDFを`+(pdfInDir===pdfs.length ? `「${outDirHandle.name}」フォルダに保存しました` : 'ダウンロードしました'));
+        lines.push(`✅ ${pdfs.length}件のPDFを`+(pdfInDir===pdfs.length ? `「${outDirHandle.name}」の取引先ごとのフォルダに保存しました` : 'ダウンロードしました'));
         if(outDirHandle && pdfInDir<pdfs.length) lines.push('（フォルダに書けなかった分はダウンロードしました）');
       }
-      pdfs.forEach(r=>lines.push(`・${r.name}（${r.pages}ページ / ${fmtSize(r.size)}）`));
+      pdfs.forEach(r=>lines.push(`・${r.toDir ? r.folder+'／' : ''}${r.name}（${r.pages}ページ / ${fmtSize(r.size)}）`));
       eachs.forEach(r=>lines.push(`📁 「${outDirHandle.name}／${r.name}」へ1件ずつ写しました（${r.total}件。そのうち新しく写したのは${r.copied}件）`));
       skipped.forEach(r=>lines.push(`・（上書きしませんでした）${r.name}`));
       if(over.length) lines.push('⚠️ 25MBを超えたPDFがあります。「軽量」を選んで作り直すか、分けて送ってください。');
       const kept = inDir ? await keepOriginals() : null;
-      if(kept && kept.err) lines.push('⚠️ 「個別報告書」フォルダに残せませんでした（次に保存した時にもう一度残します）');
-      else if(kept && kept.copied) lines.push(`🗄 「個別報告書」フォルダに ${kept.copied}件を残しました`);
+      if(kept && kept.err) lines.push('⚠️ 1件ずつの報告書の控えを残せませんでした（次に保存した時にもう一度残します）');
+      else if(kept && kept.copied) lines.push(`🗄 1件ずつの報告書の控えを、取引先ごとのフォルダに ${kept.copied}件残しました`);
       setStatus(over.length || (kept && kept.err) ? 'ng' : 'ok', lines.join('\n'), 'saveStatus');
     }catch(err){
       const n=done.filter(r=>!r.skipped).length;
@@ -2236,7 +2250,8 @@
   }
 
   /* ===== 1件ずつの報告書を会社PCに残す（2026-10-14 追加） =====
-     ドライブから読んだ報告書を、保存先フォルダの「個別報告書／2026年9月／…pdf」へ写す（同じ名前・同じ大きさなら写し直さない）。
+     ドライブから読んだ報告書を、保存先フォルダの「取引先名／2026年9月／個別報告書／…pdf」へ写す（同じ名前・同じ大きさなら写し直さない）。
+     1件ずつの取引先は「取引先名／2026年9月」に直接。取引先が決まっていない報告書だけ、前と同じ「個別報告書／2026年9月」。
      Google ドライブ（パソコン版）のフォルダはドライブを映す鏡で、ドライブで消すとPCからも消えるので、その外へ写す。
      写し終えた報告書は受け取り口へ知らせる。ドライブがいっぱいになった時、知らせた報告書だけが片付けの対象になる */
   async function keepOriginals(){
@@ -2245,9 +2260,13 @@
     let copied = 0;
     const byMonth = {};
     try{
-      const base = await outDirHandle.getDirectoryHandle('個別報告書', {create:true});
       for(const it of list){
-        const md = await base.getDirectoryHandle(it.driveMonth, {create:true});
+        let md;
+        if(!it.client) md = await (await outDirHandle.getDirectoryHandle('個別報告書', {create:true})).getDirectoryHandle(it.driveMonth, {create:true});
+        else{
+          md = await clientMonthDir(it.client, it.driveMonth, true);
+          if(clientStyle[it.client]!=='each') md = await md.getDirectoryHandle('個別報告書', {create:true});
+        }
         let same = false;
         try{ same = (await (await md.getFileHandle(it.name)).getFile()).size === it.bytes.byteLength; }catch(e){}
         if(!same){
@@ -2264,6 +2283,76 @@
       }
     }
     return { copied };
+  }
+
+  /* ===== 前に保存した分を、取引先／月のフォルダへ分け直す（2026-12-28 追加） =====
+     対象は保存先の中の2つだけ。ドライブの受け箱「清掃報告書」やほかのファイルには触らない。
+       直下の「清掃報告書_12月後半分_【取引先名】.pdf」 → 取引先名／2026年12月／
+       「個別報告書／2026年12月／物件名_日付.pdf」     → 取引先名／2026年12月／個別報告書／
+     先に写して、中身が1バイトも違わないことを確かめてから元を消す。行き先に中身の違う同じ名前がある時・取引先が分からない時は動かさない */
+  async function oldPlan(){
+    const plan=[], stay=[];
+    for await(const h of outDirHandle.values()){
+      const r = h.kind==='file' && /^清掃報告書_(\d{1,2})月.*_【(.+)】(?: ?\(\d+\))?\.pdf$/.exec(h.name);
+      if(!r) continue;
+      const m=+r[1], known=Object.keys(sentLog).filter(ym=>((sentLog[ym]||{}).out||{})[h.name]);
+      let y;
+      if(known.length===1) y=+known[0].slice(0,4);     // 保存の記録があれば、その年
+      else{ const t=new Date((await h.getFile()).lastModified); y=t.getFullYear()-(m>t.getMonth()+1 ? 1 : 0); }   // 無ければ保存した日から（1月に作った12月分は前の年）
+      plan.push({ from:outDirHandle, h, client:r[2], month:`${y}年${m}月`, sub:false });
+    }
+    let base=null; try{ base=await outDirHandle.getDirectoryHandle('個別報告書'); }catch(e){}
+    if(base) for await(const d of base.values()){
+      if(d.kind!=='directory' || !monthNum(d.name)) continue;
+      for await(const h of d.values()){
+        if(h.kind!=='file' || !/\.pdf$/i.test(h.name)) continue;
+        const c=lookupClient(canonProp(nameToProp(h.name).prop));
+        if(c) plan.push({ from:d, h, client:c, month:monthDirName(String(monthNum(d.name))), sub:clientStyle[c]!=='each' });
+        else stay.push(h.name);
+      }
+    }
+    return { plan, stay };
+  }
+  async function sameBytes(a, b){
+    if(a.size!==b.size) return false;
+    const x=new Uint8Array(await a.arrayBuffer()), y=new Uint8Array(await b.arrayBuffer());
+    for(let i=0;i<x.length;i++) if(x[i]!==y[i]) return false;
+    return true;
+  }
+  async function tidyOld(){
+    if(!outDirHandle || saving) return;
+    const say=(t,m)=>setStatus(t,m,'saveStatus');
+    saving=true; updateSaveState();
+    let moved=0; const ng=[];
+    try{
+      let st=await outDirHandle.queryPermission({mode:'readwrite'});
+      if(st!=='granted') st=await outDirHandle.requestPermission({mode:'readwrite'});
+      if(st!=='granted') throw new Error('保存先のフォルダに書く許可がありませんでした');
+      say('busy','前に保存した分を探しています…');
+      const { plan, stay }=await oldPlan();
+      const tail=stay.length ? `\n取引先が分からない ${stay.length}件は、今の場所に残します：${stay.slice(0,5).join('、')}${stay.length>5?' ほか':''}` : '';
+      if(!plan.length){ say('ok','分け直すファイルはありません。'+tail); return; }
+      const cs=new Set(plan.map(x=>x.client));
+      if(!confirm(`「${outDirHandle.name}」の中の ${plan.length}件を、${cs.size}社のフォルダへ移します。\n（まとめPDF ${plan.filter(x=>x.from===outDirHandle).length}件・1件ずつの控え ${plan.filter(x=>x.from!==outDirHandle).length}件）${tail}\n\n移してよいですか？`)){ say('',''); return; }
+      for(const [k,x] of plan.entries()){
+        if(k%10===0) say('busy',`移しています… ${k} / ${plan.length}件`);
+        try{
+          const src=await x.h.getFile();
+          let to=await clientMonthDir(x.client, x.month, true);
+          if(x.sub) to=await to.getDirectoryHandle('個別報告書', {create:true});
+          let there=null; try{ there=await (await to.getFileHandle(x.h.name)).getFile(); }catch(e){}
+          if(there && !await sameBytes(src, there)){ ng.push(x.h.name+'（行き先に中身の違う同じ名前がある）'); continue; }
+          if(!there){
+            const fh=await to.getFileHandle(x.h.name, {create:true}), w=await fh.createWritable();
+            await w.write(await src.arrayBuffer()); await w.close();
+            if(!await sameBytes(src, await fh.getFile())) throw new Error('写した中身が合いません');
+          }
+          await x.from.removeEntry(x.h.name); moved++;
+        }catch(e){ ng.push(x.h.name); }
+      }
+      say(ng.length?'ng':'ok', `✅ ${moved}件を取引先ごとのフォルダへ移しました。`+(ng.length ? `\n⚠️ ${ng.length}件は動かさず、元の場所に残しました：${ng.slice(0,5).join('、')}${ng.length>5?' ほか':''}` : '')+tail);
+    }catch(e){ say('ng','分け直せませんでした：'+(e&&e.message||e)); }
+    finally{ saving=false; updateSaveState(); }
   }
 
   /* 無劣化：各PDFのページをそのままコピー（今までどおり） */
