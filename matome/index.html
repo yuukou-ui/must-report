@@ -2368,7 +2368,7 @@
   /* ===== 前に保存した分を、年／月／取引先のフォルダへ分け直す（2026-12-28 追加） =====
      保存先の中を下まで見て、次の2つだけを正しい置き場所（clientDir）へ移す。もう正しい所にある物は動かさない。
        ・「清掃報告書_12月後半分_【取引先名】.pdf」（まとめPDF）
-       ・「個別報告書」のフォルダの中、または「取引先名／2026年12月」の中の「物件名_20261219.pdf」（1件ずつの控え）
+       ・「個別報告書」のフォルダの中、「取引先名／2026年12月」の中、または「12月／取引先名」の中の「物件名_20261219.pdf」（1件ずつの控え）
      ドライブの受け箱「清掃報告書」のフォルダには入らない。ほかのファイルにも触らない。
      先に写して、中身が1バイトも違わないことを確かめてから元を消す。行き先に中身の違う同じ名前がある時・取引先が分からない時は動かさない */
   async function oldPlan(){
@@ -2393,8 +2393,11 @@
         }else{
           const last=P[P.length-1], inKeep=P.includes('個別報告書');
           const inEach=monthNum(last) && names.has(folderName(path[path.length-2]||''));
-          if(!inKeep && !inEach) continue;
-          const np=nameToProp(h.name), mf=P.map(monthNum).filter(Boolean).pop();
+          const np=nameToProp(h.name);
+          // 1件ずつの取引先は「12月／取引先名」に直接入っている。取引先を変えた時に置き去りにならないよう、これも見る（2026-12-28 直し）
+          const inDirect=!!np.date && names.has(folderName(path[path.length-1])) && /^(\d{4}年)?\d{1,2}月$/.test(P[P.length-2]||'');
+          if(!inKeep && !inEach && !inDirect) continue;
+          const mf=P.map(monthNum).filter(Boolean).pop();
           ym = mf ? String(mf) : np.date.slice(0,6);
           client=lookupClient(canonProp(np.prop));
           if(!client || !ym){ stay.push(h.name); continue; }
