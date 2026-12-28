@@ -66,6 +66,7 @@
   .drv-dir.warn span{ color:#b3500a; font-weight:700; }
   .drv-or{ display:flex; align-items:center; gap:10px; margin:14px 0 12px; font-size:12px; color:var(--muted); }
   .drv-or::before, .drv-or::after{ content:''; flex:1; height:1px; background:var(--line); }
+  .mg-ren{ flex:none; font-size:11px; padding:4px 8px; border:1px solid var(--line,#cfdcf0); border-radius:8px; background:#fff; color:var(--navy); cursor:pointer; }
   .status.busy{ display:block; background:#eef3fb; color:var(--navy); border:1px solid #cfdcf0; }
 
   .sortbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
@@ -1522,17 +1523,37 @@
     const a=_same[i]; if(!a) return;
     const to=a[0];
     if(!confirm(`${a.slice(1).map(c=>'「'+c+'」').join('')}の物件を、全部「${to}」の物件にします。よろしいですか？`)) return;
-    a.slice(1).forEach(from=>{
-      Object.keys(propMap).forEach(p=>{ if(propMap[p]===from) propMap[p]=to; });
-      if(!clientStyle[to] && clientStyle[from]) clientStyle[to]=clientStyle[from];
-      delete clientStyle[from];
-      Object.values(h1Sent).forEach(m=>{ if(m && m[from]){ m[to]=[...new Set([...(m[to]||[]), ...m[from]])]; delete m[from]; } });
-      Object.values(sentLog).forEach(m=>{ const cl=m && m.cl; if(cl && cl[from]){ const x=cl[to]=cl[to]||{}; Object.keys(cl[from]).forEach(k=>{ x[k]=Math.max(x[k]||0, cl[from][k]||0); }); delete cl[from]; } });
-      items.forEach(it=>{ if(it.client===from) it.client=to; });
-    });
+    a.slice(1).forEach(from=>moveClient(from, to));
+    setStatus('ok',`✅ 「${to}」にまとめました。まとめ方は「${STYLE_LABEL[clientStyle[to]]||'未設定'}」です。`);
+  }
+  /* 取引先 from の物件・まとめ方・保存の記録を、全部 to に付け替える。to がもうあれば、まとめ方は to の方を残す */
+  function moveClient(from, to){
+    if(!from || !to || from===to) return;
+    Object.keys(propMap).forEach(p=>{ if(propMap[p]===from) propMap[p]=to; });
+    if(!clientStyle[to] && clientStyle[from]) clientStyle[to]=clientStyle[from];
+    delete clientStyle[from];
+    Object.values(h1Sent).forEach(m=>{ if(m && m[from]){ m[to]=[...new Set([...(m[to]||[]), ...m[from]])]; delete m[from]; } });
+    Object.values(sentLog).forEach(m=>{ const cl=m && m.cl; if(cl && cl[from]){ const x=cl[to]=cl[to]||{}; Object.keys(cl[from]).forEach(k=>{ x[k]=Math.max(x[k]||0, cl[from][k]||0); }); delete cl[from]; } });
+    items.forEach(it=>{ if(it.client===from) it.client=to; });
     saveMap(); persist(LS_CSTYLE, clientStyle); persist(LS_H1, h1Sent); persist(LS_LOG, sentLog);
     renderAll();
-    setStatus('ok',`✅ 「${to}」にまとめました。まとめ方は「${STYLE_LABEL[clientStyle[to]]||'未設定'}」です。`);
+  }
+  /* 社名の変更（2026-12-28）。前の社名も覚えておき、前の社名で保存したPDFも新しい社名のフォルダに集める（clientKey・folderName） */
+  function renameClient(from){
+    const t=prompt(`「${from}」の新しい社名を入れてください。\nもう登録がある会社の名前を入れると、その会社と一つになります。`, from);
+    if(t===null) return;
+    const name=t.trim(); if(!name || name===from) return;
+    const hit=clientList().find(c=>c!==from && clientKey(c)===clientKey(name)), to=hit||name;
+    const n=Object.values(propMap).filter(c=>c===from).length;
+    if(!confirm(hit ? `登録ずみの「${to}」と一つにします。\n「${from}」の ${n}物件が「${to}」に移り、まとめ方は「${STYLE_LABEL[clientStyle[to]||clientStyle[from]]||'未設定'}」になります。\n\nよろしいですか？`
+                    : `「${from}」（${n}物件）の社名を「${to}」に変えます。\n（「${to}」という登録はまだ無いので、新しい名前として登録します）\n\nよろしいですか？`)) return;
+    const a=clientKey(from), b=clientKey(to);
+    delete clientOld[b];                               // 戻す時に、名前どうしがぐるぐる回らないように
+    Object.keys(clientOld).forEach(k=>{ if(clientKey(clientOld[k])===a) clientOld[k]=to; });
+    if(a!==b) clientOld[a]=to;
+    persist(LS_COLD, clientOld);
+    moveClient(from, to);
+    setStatus('ok',`✅ 「${from}」を「${to}」にしました。前の社名で保存したPDFも集めるには、「前に保存した分も取引先ごとに分ける」を押してください。`);
   }
   function renderMgmt(){
     renderSame();
@@ -1589,6 +1610,7 @@
         <div class="mg-cname" onclick="toggleClient(${ci})">
           <span class="mg-caret">${open?'▼':'▶'}</span>
           <span class="mg-ctitle">🏢 ${esc(c)}</span>
+          <button class="mg-ren" onclick="event.stopPropagation();renameClient(_mgmtClientNames[${ci}])" title="社名の変更">社名変更</button>
           ${styleSel}
           <span class="mg-cnt">${byClient[c].length}</span>
         </div>
@@ -1778,7 +1800,12 @@
     return d;
   }
   // 取引先のフォルダ名。「〇〇不動産」と「〇〇不動産 様」が別のフォルダにならないよう、後ろの 様・御中 は外す（2026-12-28）
-  const folderName = c => safeName(String(c).replace(/[\s　]*(様|御中)[\s　]*$/,'')) || safeName(c);
+  // 社名が変わった会社は、新しい社名のフォルダにする
+  const bareName = c => safeName(String(c).replace(/[\s　]*(様|御中)[\s　]*$/,'')) || safeName(c);
+  const clientKey = c => nfkc(bareName(c)).replace(/\s/g,'');
+  const LS_COLD = 'must_client_oldname';               // { 前の社名: 新しい社名 }
+  let clientOld = (()=>{ try{ return JSON.parse(localStorage.getItem(LS_COLD)) || {}; }catch(e){ return {}; } })();
+  const folderName = c => bareName(Object.prototype.hasOwnProperty.call(clientOld, clientKey(c)) ? clientOld[clientKey(c)] : c);
   async function clientDir(client, ym, create){ return (await monthBase(ym, create)).getDirectoryHandle(folderName(client), {create}); }
   const pathLabel = (client, ym) => [...subPath(ym), folderName(client)].join('／');
   async function saveToDir(bytes, name, client){
