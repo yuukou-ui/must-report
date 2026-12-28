@@ -1805,7 +1805,11 @@
   const clientKey = c => nfkc(bareName(c)).replace(/\s/g,'');
   const LS_COLD = 'must_client_oldname';               // { 前の社名: 新しい社名 }
   let clientOld = (()=>{ try{ return JSON.parse(localStorage.getItem(LS_COLD)) || {}; }catch(e){ return {}; } })();
-  const folderName = c => bareName(Object.prototype.hasOwnProperty.call(clientOld, clientKey(c)) ? clientOld[clientKey(c)] : c);
+  // 一つにした会社をまた別の取引先として登録した時は、その登録の方を優先する（2026-12-28 直し。前の社名として扱うと、分けたのに元のフォルダへ入る）
+  const folderName = c => {
+    const k=clientKey(c);
+    return bareName(Object.prototype.hasOwnProperty.call(clientOld, k) && !Object.values(propMap).some(x=>clientKey(x)===k) ? clientOld[k] : c);
+  };
   async function clientDir(client, ym, create){ return (await monthBase(ym, create)).getDirectoryHandle(folderName(client), {create}); }
   const pathLabel = (client, ym) => [...subPath(ym), folderName(client)].join('／');
   async function saveToDir(bytes, name, client){
