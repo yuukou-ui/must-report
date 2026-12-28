@@ -2408,15 +2408,20 @@
     await walk(outDirHandle, [outDirHandle.name]);
     return { plan, stay };
   }
-  // 移して空になったフォルダだけ消す（何か残っていれば消えない）
-  async function dropEmpty(dir, depth){
+  /* 空になったフォルダだけ消す。Windows や Googleドライブが勝手に入れる見えないファイル（desktop.ini 等）しか無い時も空とみなす。
+     前の社名・「様」付きのフォルダに何か残っていて消せない時は、中身の名前を left に入れて知らせる（2026-12-28 直し） */
+  const SYS_FILE=/^(desktop\.ini|thumbs\.db|\.ds_store)$/i;
+  async function dropEmpty(dir, depth, left){
+    let n=0;
     for await(const h of dir.values()) if(h.kind==='directory' && depth<7 && !/^清掃報告書(_検証用)?$/.test(nfkc(h.name))){
-      await dropEmpty(h, depth+1);
-      if(nfkc(h.name)==='個別報告書' || monthNum(nfkc(h.name)) || folderName(h.name)!==safeName(h.name)){
-        let any=false; for await(const x of h.values()){ any=true; break; }
-        if(!any){ try{ await dir.removeEntry(h.name); }catch(e){} }
-      }
+      n+=await dropEmpty(h, depth+1, left);
+      const old=folderName(h.name)!==safeName(h.name);
+      if(!old && nfkc(h.name)!=='個別報告書' && !monthNum(nfkc(h.name))) continue;
+      const rest=[]; for await(const x of h.values()) if(x.kind==='directory' || !SYS_FILE.test(x.name)) rest.push(x.name);
+      if(!rest.length){ try{ await dir.removeEntry(h.name, {recursive:true}); n++; }catch(e){ if(old) left.push(`${dir.name}／${h.name}（空ですが消せませんでした。手で消してください）`); } }
+      else if(old) left.push(`${dir.name}／${h.name}（中に ${rest.slice(0,3).join('、')}${rest.length>3?' ほか':''}）`);
     }
+    return n;
   }
   async function sameBytes(a, b){
     if(a.size!==b.size) return false;
@@ -2436,7 +2441,11 @@
       say('busy','前に保存した分を探しています…');
       const { plan, stay }=await oldPlan();
       const tail=stay.length ? `\n取引先が分からない ${stay.length}件は、今の場所に残します：${stay.slice(0,5).join('、')}${stay.length>5?' ほか':''}` : '';
-      if(!plan.length){ say('ok','分け直すファイルはありません。'+tail); return; }
+      const left=[], leftMsg=()=>left.length ? `\n前の名前のフォルダが残っています：\n・${left.slice(0,8).join('\n・')}` : '';
+      if(!plan.length){                                // 移す物が無くても、空のまま残ったフォルダは片付ける
+        const n=await dropEmpty(outDirHandle, 0, left);
+        say(left.length?'ng':'ok', (n ? `✅ 空のフォルダを ${n}個片付けました。` : '分け直すファイルはありません。')+leftMsg()+tail); return;
+      }
       const cs=new Set(plan.map(x=>x.client));
       if(!confirm(`「${outDirHandle.name}」の中の ${plan.length}件を、${cs.size}社のフォルダへ移します。\n（まとめPDF ${plan.filter(x=>x.sum).length}件・1件ずつの控え ${plan.filter(x=>!x.sum).length}件）${tail}\n\n移してよいですか？`)){ say('',''); return; }
       for(const [k,x] of plan.entries()){
@@ -2455,8 +2464,8 @@
           await x.from.removeEntry(x.h.name); moved++;
         }catch(e){ ng.push(x.h.name); }
       }
-      await dropEmpty(outDirHandle, 0);
-      say(ng.length?'ng':'ok', `✅ ${moved}件を取引先ごとのフォルダへ移しました。`+(ng.length ? `\n⚠️ ${ng.length}件は動かさず、元の場所に残しました：${ng.slice(0,5).join('、')}${ng.length>5?' ほか':''}` : '')+tail);
+      await dropEmpty(outDirHandle, 0, left);
+      say(ng.length||left.length?'ng':'ok', `✅ ${moved}件を取引先ごとのフォルダへ移しました。`+(ng.length ? `\n⚠️ ${ng.length}件は動かさず、元の場所に残しました：${ng.slice(0,5).join('、')}${ng.length>5?' ほか':''}` : '')+leftMsg()+tail);
     }catch(e){ say('ng','分け直せませんでした：'+(e&&e.message||e)); }
     finally{ saving=false; updateSaveState(); }
   }
