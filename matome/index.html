@@ -67,6 +67,14 @@
   .drv-or{ display:flex; align-items:center; gap:10px; margin:14px 0 12px; font-size:12px; color:var(--muted); }
   .drv-or::before, .drv-or::after{ content:''; flex:1; height:1px; background:var(--line); }
   .mg-ren{ flex:none; font-size:11px; padding:4px 8px; border:1px solid var(--line,#cfdcf0); border-radius:8px; background:#fff; color:var(--navy); cursor:pointer; }
+  @media(max-width:560px){ .mg-client .mg-cname{ flex-wrap:wrap; } .mg-client .mg-ctitle{ flex:1 0 calc(100% - 30px); } }   /* 細い画面で会社名が隠れないように */
+  .mg-mv{ display:block; width:100%; margin-top:6px; padding:8px; font-size:12px; font-weight:700; }
+  .mv-list{ border:1px solid var(--line); border-radius:10px; margin:0 0 14px; max-height:34vh; overflow:auto; }
+  .mv-list label{ display:flex; align-items:center; gap:10px; padding:10px 12px; font-size:14px; border-bottom:1px solid var(--line); cursor:pointer; overflow-wrap:anywhere; }
+  .mv-list label:last-child{ border-bottom:none; }
+  .mv-list input{ flex:none; width:20px; height:20px; margin:0; accent-color:var(--navy); }
+  .mv-all{ font-weight:800; color:var(--navy); background:#eef2f8; position:sticky; top:0; }
+  #mvStyle{ width:100%; padding:11px; margin-bottom:14px; font-size:14px; }
   .status.busy{ display:block; background:#eef3fb; color:var(--navy); border:1px solid #cfdcf0; }
 
   .sortbar{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:12px; }
@@ -441,6 +449,27 @@
     </div>
     <button class="m-confirm" id="mConfirm" onclick="confirmModal()" disabled>取り込む</button>
     <button class="m-skip" id="mSkip" onclick="resolvePick(null)">取り込まない（除外）</button>
+  </div>
+</div>
+
+<!-- 取引先の物件を何件か選んで、まとめて別の取引先へ移す（2026-12-29） -->
+<div class="modal-bg" id="mvBg">
+  <div class="modal">
+    <h3>物件を別の取引先へ移す</h3>
+    <p class="m-prop" id="mvFrom"></p>
+    <p class="m-sub">移す物件</p>
+    <div class="mv-list" id="mvList"></div>
+    <p class="m-sel empty" id="mvSel">移す先：まだ選ばれていません</p>
+    <p class="m-sub">新しい取引先として独立させる</p>
+    <div class="m-new"><input type="text" id="mvNew" placeholder="取引先名を入力（例：〇〇不動産）" oninput="mvTyped()"></div>
+    <div id="mvStyleBox" style="display:none">
+      <p class="m-sub">新しい取引先のまとめ方</p>
+      <select class="mg-style" id="mvStyle" onchange="mvUpdate()"></select>
+    </div>
+    <p class="m-sub" id="mvSubEx">登録済みの取引先へ移す</p>
+    <div class="m-clients" id="mvClients"></div>
+    <button class="m-confirm" id="mvGo" onclick="doMove()" disabled>移す</button>
+    <button class="m-skip" onclick="closeMove()">やめる</button>
   </div>
 </div>
 
@@ -1402,13 +1431,14 @@
      ・あとで気づいたとき … 登録一覧の「切り離す」 */
   let undoList = [];                         // 直前の操作でまとめたもの
   function undoValid(r){                     // まだまとまったままか（切り離し済みなら出さない）
+    if(r.type==='move') return r.props.every(p=>propMap[p]===r.to);
     return aliasMap[r.k]===r.into && hasProp(r.into) && !(r.type==='merge' && hasProp(r.name));
   }
   function renderUndo(){
     undoList = undoList.filter(undoValid);
     const bar=document.getElementById('undoBar');
     if(!undoList.length){ bar.style.display='none'; document.body.style.paddingBottom=''; return; }
-    bar.innerHTML = undoList.map((r,i)=>`<div class="ub-row"><span class="ub-msg">「${esc(r.name)}」→「${esc(r.into)}」にまとめました</span>`+
+    bar.innerHTML = undoList.map((r,i)=>`<div class="ub-row"><span class="ub-msg">${r.type==='move' ? `${r.props.length}件を「${esc(r.from)}」→「${esc(r.to)}」へ移しました` : `「${esc(r.name)}」→「${esc(r.into)}」にまとめました`}</span>`+
       `<button class="ub-undo" onclick="undoAt(${i})">取り消す</button></div>`).join('')+
       `<button class="ub-close" onclick="undoList=[]; renderUndo();" title="閉じる">×</button>`;
     bar.style.display='block';
@@ -1416,7 +1446,8 @@
   }
   function undoAt(i){
     const r=undoList[i]; if(!r || !undoValid(r)){ renderUndo(); return; }
-    if(r.type==='merge') undoMerge(r);
+    if(r.type==='move') undoMove(r);
+    else if(r.type==='merge') undoMerge(r);
     else splitAlias(r.k);                    // 取り込み時にまとめた分は取引先が未登録なので、その場で選ぶ
   }
   // 出し忘れ欄の「まとめる」を、まとめる前とまったく同じ状態に戻す
@@ -1555,6 +1586,67 @@
     moveClient(from, to);
     setStatus('ok',`✅ 「${from}」を「${to}」にしました。前の社名で保存したPDFも集めるには、「前に保存した分も取引先ごとに分ける」を押してください。`);
   }
+  /* ===== 物件を何件か選んで、別の取引先へ移す（2026-12-29） =====
+     物件の少ない会社を集めた取引先から、物件が増えた会社を独立させる時などに使う。
+     変えるのは「物件→取引先」の登録だけ。月1回・月2回と物件名はそのまま。フォルダの中は分け直しのボタンを押すまで動かない */
+  let _mv=null;                                        // { from, props, others, to, isNew }
+  function openMove(from){
+    const props=Object.keys(propMap).filter(p=>propMap[p]===from).sort((a,b)=>a.localeCompare(b,'ja'));
+    if(!props.length) return;
+    _mv={ from, props, others:clientList().filter(c=>c!==from), to:'', isNew:false };
+    document.getElementById('mvFrom').textContent=from;
+    document.getElementById('mvList').innerHTML=`<label class="mv-all"><input type="checkbox" id="mvAll" onchange="mvCheckAll(this.checked)">全部選ぶ（${props.length}件）</label>`+
+      props.map((p,i)=>`<label><input type="checkbox" class="mv-c" data-i="${i}" onchange="mvUpdate()">${esc(p)}</label>`).join('');
+    document.getElementById('mvNew').value='';
+    document.getElementById('mvSubEx').style.display=_mv.others.length?'':'none';
+    document.getElementById('mvClients').innerHTML=_mv.others.map((c,i)=>`<button class="chip" data-i="${i}" onclick="mvPick(${i})">${esc(c)}</button>`).join('');
+    document.getElementById('mvStyle').innerHTML='<option value="">選んでください</option>'+Object.keys(STYLE_LABEL).map(k=>`<option value="${k}">${STYLE_LABEL[k]}</option>`).join('');
+    mvUpdate();
+    document.getElementById('mvBg').style.display='flex';
+    document.querySelector('#mvBg .modal').scrollTop=0;
+  }
+  function closeMove(){ document.getElementById('mvBg').style.display='none'; _mv=null; }
+  function mvCheckAll(on){ document.querySelectorAll('#mvList .mv-c').forEach(b=>{ b.checked=on; }); mvUpdate(); }
+  function mvPick(i){ _mv.to=_mv.others[i]; _mv.isNew=false; document.getElementById('mvNew').value=''; mvUpdate(); }
+  function mvTyped(){
+    const t=document.getElementById('mvNew').value.trim();
+    const hit=t && clientList().find(c=>clientKey(c)===clientKey(t));      // 様・空白だけの違いなら、登録ずみの会社とみなす
+    _mv.to=hit||t; _mv.isNew=!!t && !hit; mvUpdate();
+  }
+  const mvChecked=()=>[...document.querySelectorAll('#mvList .mv-c')].filter(b=>b.checked).map(b=>_mv.props[+b.dataset.i]);
+  function mvUpdate(){
+    const n=mvChecked().length, same=_mv.to===_mv.from, all=document.getElementById('mvAll');
+    all.checked=n===_mv.props.length; all.indeterminate=n>0 && n<_mv.props.length;
+    document.querySelectorAll('#mvClients .chip').forEach(b=>b.classList.toggle('sel', !_mv.isNew && _mv.others[+b.dataset.i]===_mv.to));
+    const el=document.getElementById('mvSel');
+    el.className='m-sel'+(_mv.to && !same ? '' : ' empty');
+    el.textContent = !_mv.to ? '移す先：まだ選ばれていません' : same ? '移す先：今と同じ取引先です'
+      : `移す先：${_mv.to}（${_mv.isNew ? '新しく登録' : 'まとめ方：'+(STYLE_LABEL[clientStyle[_mv.to]]||'未設定')}）`;
+    document.getElementById('mvStyleBox').style.display=_mv.isNew?'':'none';
+    const go=document.getElementById('mvGo');
+    go.disabled=!(n && _mv.to && !same && (!_mv.isNew || document.getElementById('mvStyle').value));
+    go.textContent=n ? `${n}件を移す` : '移す';
+  }
+  function doMove(){
+    if(!_mv || document.getElementById('mvGo').disabled) return;
+    const { from, to, isNew }=_mv, props=mvChecked(), prevStyle=clientStyle[to];
+    if(isNew) clientStyle[to]=document.getElementById('mvStyle').value;
+    props.forEach(p=>{ propMap[p]=to; });
+    items.forEach(it=>{ if(props.includes(it.prop)) it.client=to; });
+    saveMap(); persist(LS_CSTYLE, clientStyle);
+    undoList=[{ type:'move', from, to, props, isNew, prevStyle }];
+    closeMove(); renderAll();
+    setStatus('ok',`✅ ${props.length}件を「${from}」から「${to}」へ移しました。次に保存する分から「${to}」に入ります。\n前の月の報告書も移す時だけ、「前に保存した分も取引先ごとに分ける」を押してください。`);
+  }
+  function undoMove(r){
+    r.props.forEach(p=>{ if(propMap[p]===r.to) propMap[p]=r.from; });
+    items.forEach(it=>{ if(r.props.includes(it.prop) && it.client===r.to) it.client=r.from; });
+    if(r.isNew && !Object.values(propMap).includes(r.to)){ if(r.prevStyle===undefined) delete clientStyle[r.to]; else clientStyle[r.to]=r.prevStyle; }
+    saveMap(); persist(LS_CSTYLE, clientStyle);
+    undoList=undoList.filter(x=>x!==r);
+    renderAll();
+    setStatus('ok',`✅ ${r.props.length}件を「${r.from}」に戻しました。`);
+  }
   function renderMgmt(){
     renderSame();
     _mgmtEntries = Object.entries(propMap);
@@ -1614,7 +1706,8 @@
           ${styleSel}
           <span class="mg-cnt">${byClient[c].length}</span>
         </div>
-        <div class="mg-rows" style="display:${open?'block':'none'}">${rows}</div>
+        <div class="mg-rows" style="display:${open?'block':'none'}">${rows}
+          <button class="mg-ren mg-mv" onclick="openMove(_mgmtClientNames[${ci}])">☑ 物件を選んで、別の取引先へ移す</button></div>
       </div>`;
     }).join('');
   }
@@ -1650,7 +1743,7 @@
     addAlias(old, nw);
     saveAlias(); saveMap(); saveFreq();
     items.forEach(it=>{ if(it.prop===old) it.prop=nw; });
-    undoList.forEach(r=>{ if(r.into===old) r.into=nw; });
+    undoList.forEach(r=>{ if(r.into===old) r.into=nw; if(r.type==='move') r.props=r.props.map(p=>p===old?nw:p); });
   }
   function delMapping(idx){
     const prop = _mgmtEntries[idx][0];
