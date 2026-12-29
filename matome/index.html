@@ -280,7 +280,8 @@
   .m-new button{ flex:none; padding:0 14px; border:none; border-radius:10px; background:var(--navy); color:#fff; font-weight:700; cursor:pointer; }
   .m-skip{ width:100%; padding:12px; border:1.5px solid var(--line); border-radius:10px; background:#fff; color:var(--muted); font-weight:700; cursor:pointer; }
   .chip.sel{ background:var(--navy); color:#fff; border-color:var(--navy); }
-  .m-freq{ display:flex; gap:8px; margin-bottom:14px; }
+  .m-freq{ display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px; }
+  .m-freq small{ display:block; font-size:11px; font-weight:500; margin-top:2px; }
   .m-freq button{ flex:1; padding:11px; border:1.5px solid var(--navy2); border-radius:10px; background:#fff; color:var(--navy); font-weight:700; font-size:14px; cursor:pointer; }
   .m-freq button.sel{ background:var(--navy); color:#fff; border-color:var(--navy); }
   .m-sel{ font-size:13px; font-weight:700; color:var(--navy); background:#eef2f8; border-radius:8px; padding:8px 10px; margin:0 0 12px; }
@@ -445,6 +446,8 @@
     <div class="m-freq" id="mFreq">
       <button data-f="2" onclick="setFreq('2')">月2回</button>
       <button data-f="1" onclick="setFreq('1')">月1回</button>
+      <button data-f="e" onclick="setFreq('e')">2か月に1回<small>偶数月 2・4・6・8・10・12</small></button>
+      <button data-f="o" onclick="setFreq('o')">2か月に1回<small>奇数月 1・3・5・7・9・11</small></button>
     </div>
     </div>
     <button class="m-confirm" id="mConfirm" onclick="confirmModal()" disabled>取り込む</button>
@@ -657,12 +660,21 @@
     return best;
   }
 
-  /* ===== 物件ごとの清掃頻度（'2'=月2回 / '1'=月1回）。未登録の既存物件は安全側で月2回扱い ===== */
+  /* ===== 物件ごとの清掃頻度。未登録の既存物件は安全側で月2回扱い =====
+     2か月に1回の物件（2026-12-29 追加）は、清掃のある月だけ月1回の物件と同じに扱う（前半分に入れず、後半の提出へ）。
+     清掃の無い月は出し忘れの注意を出さない。ほかの回数が要る時は、この表に1行足し、選ぶボタンを足す */
+  const FREQ = {
+    '2':{ label:'月2回' },
+    '1':{ label:'月1回' },
+    'e':{ label:'2か月に1回・偶数月', months:[2,4,6,8,10,12] },
+    'o':{ label:'2か月に1回・奇数月', months:[1,3,5,7,9,11] },
+  };
+  const isDue = (f, ym) => !FREQ[f].months || FREQ[f].months.includes(+ym.slice(4,6));   // その月に清掃がある物件か
   const LS_FREQ = 'must_property_freq';
   function loadFreq(){ try{ return JSON.parse(localStorage.getItem(LS_FREQ)) || {}; }catch(e){ return {}; } }
   function saveFreq(){ persist(LS_FREQ, freqMap); }
   let freqMap = loadFreq();
-  function lookupFreq(prop){ return freqMap[prop]==='1' ? '1' : '2'; }
+  function lookupFreq(prop){ const f=freqMap[prop]; return Object.prototype.hasOwnProperty.call(FREQ, f) ? f : '2'; }
 
   /* ===== 取引先ごとの「まとめ方」 =====
      half = 前半分・後半分に分けて提出（月1回の物件は後半分に混ぜる）
@@ -783,7 +795,7 @@
         const near = findSimilar(m.prop);                  // 打ち間違いの可能性が高い＝はい/いいえで聞く
         const hint = near ? null : findNear(m.prop);       // 微妙なもの＝知らせるだけ（既定は新規登録）
         const like = near || hint;                         // 似た名前の物件の取引先・頻度を、最初から選んだ状態にしておく
-        const preset = like ? { client:lookupClient(like), freq:lookupFreq(like), from:like } : null;
+        const preset = like ? { client:lookupClient(like), freq:FREQ[lookupFreq(like)].months ? null : lookupFreq(like), from:like } : null;
         asked++;
         const res = await resolveNewProperty(m.prop, 'new', preset, near, hint, unknown.size>1 ? `${unknown.size}件中${Math.min(asked,unknown.size)}件目` : '');
         if(res.skip){ if(m.prop) skipped.add(m.prop); continue; }   // 「取り込まない」→ このPDFは除外
@@ -941,7 +953,7 @@
     const first = {};                                  // 物件ごとのいちばん早い清掃日（同じ日の2枚は両方1回目＝重複の注意に出す）
     mine.forEach(i=>{ const it=items[i]; if(!first[it.prop] || it.date<first[it.prop]) first[it.prop]=it.date; });
     // 月1回の物件は前半分に入れず、いつも後半分（2026-10-12 決定）
-    const h1 = mine.filter(i=>items[i].date===first[items[i].prop] && lookupFreq(items[i].prop)!=='1');
+    const h1 = mine.filter(i=>items[i].date===first[items[i].prop] && lookupFreq(items[i].prop)==='2');
     return { h1, h2:mine.filter(i=>!h1.includes(i)), byRecord:false, rec:null };
   }
   function thisYM(){ const t=new Date(); return t.getFullYear()+String(t.getMonth()+1).padStart(2,'0'); }
@@ -1025,8 +1037,8 @@
     document.getElementById('rbH2').textContent = `「${m}月後半分」「${m}月分」「${m}月_月1回」を作る`;
     document.getElementById('roundAuto').textContent = (items.length && !roundTouched && !addMode) ? '（清掃日から自動で選びました）' : '';
     document.getElementById('roundNote').textContent = roundHalf==='h1'
-      ? `「${m}月前半分」を、月2回の物件の${m}月1回目の報告書で作ります。月1回の物件と「${m}月_月1回」「${m}月分」は、後半の提出でまとめて作ります。`
-      : `「${m}月前半分」で送らなかった${m}月の報告書で「${m}月後半分」を、月1回の物件で「${m}月_月1回」を、${m}月の全部の報告書で「${m}月分」を作ります。ひと月分の報告書をまとめて入れてください。`;
+      ? `「${m}月前半分」を、月2回の物件の${m}月1回目の報告書で作ります。月1回・2か月に1回の物件と「${m}月_月1回」「${m}月分」は、後半の提出でまとめて作ります。`
+      : `「${m}月前半分」で送らなかった${m}月の報告書で「${m}月後半分」を、月1回・2か月に1回の物件で「${m}月_月1回」を、${m}月の全部の報告書で「${m}月分」を作ります。ひと月分の報告書をまとめて入れてください。`;
   }
 
   /* ===== 取引先ごとのPDF =====
@@ -1076,7 +1088,7 @@
   }
   function makeGroup(c, style, part, m){
     if(style==='each') return makeEachGroup(c);
-    const inPart = it => !part || (part==='m') === (lookupFreq(it.prop)==='1');
+    const inPart = it => !part || (part==='m') === (lookupFreq(it.prop)!=='2');
     const halfLike = style==='half' || part==='h';                       // 前半分／後半分に分ける
     const g = { client:c, style, part, key:c+(part?'|'+part:''), inc:[], otherMonth:[], otherHalf:[] };   // inc 等は items の番号
     // 追加分の間は前半／後半に分けず、その月の取り込んである報告書を全部入れる（2026-12-08）
@@ -1129,7 +1141,8 @@
     Object.keys(propMap).forEach(p=>{
       if(propMap[p]!==c) return;
       const f = lookupFreq(p);
-      if(part && (part==='m') !== (f==='1')) return;
+      if(part && (part==='m') !== (f!=='2')) return;
+      if(!isDue(f, targetYM)) return;                  // 清掃の無い月（偶数月の物件の1月など）は、無くて当たり前
       if(sp){
         if(f==='2'){
           // その月の報告書はあるのに今回の分が無い＝2回目が未着。登録の整理ボタン（まとめる・×）は出さない
@@ -1174,7 +1187,7 @@
       Object.keys(STYLE_LABEL).map(s=>`<option value="${s}"${g.style===s?' selected':''}>${STYLE_LABEL[s]}</option>`).join('')+
       `</select>`;
     const twoParts = !!g.part && _groups.filter(x=>x.client===g.client).length>1;   // 2つに分かれた時だけ札を付ける
-    const part = twoParts ? `<span class="cg-part">${g.part==='m'?'月1回の物件':'月2回の物件'}</span>` : '';
+    const part = twoParts ? `<span class="cg-part">${g.part==='m'?'月1回・2か月に1回の物件':'月2回の物件'}</span>` : '';
     const head = `<div class="cg-head"><span class="cg-name">🏢 ${esc(g.client)}${part}</span><span class="cg-cnt">${n}件</span>${sel}</div>`;
     if(!g.style){
       return `<div class="cg needstyle">${head}
@@ -1210,11 +1223,14 @@
         `<br>作り直した報告書なら、作成時刻が早い方（古い方）を下の一覧の × で外してください。</div>`;
     }
     if(g.noDate.length) h += `<div class="cg-warn dup">⚠️ 清掃日が読み取れない報告書が${g.noDate.length}件あります（このPDFに入れてあります。中身を確かめてください）</div>`;
+    const off = [...new Set(g.inc.filter(i=>hasDate(items[i]) && !isDue(lookupFreq(items[i].prop), items[i].date)).map(i=>items[i].prop))];
+    if(off.length) h += `<div class="cg-warn dup">⚠️ 清掃の月ではない物件の報告書があります（このPDFに入れてあります。清掃日か、物件の回数の登録を確かめてください）<br>`+
+      off.map(p=>'・'+esc(p)+'（'+FREQ[lookupFreq(p)].label+'）').join('<br>')+`</div>`;
     if(g.missing.length){
       h += `<div class="cg-warn miss"><div class="cw-title">📋 報告書が見当たりません（出し忘れ？）</div>`+
         g.missing.map(x=>{
           const k = _missRows.push(x)-1;
-          return `<div class="miss-row"><span class="mr-name">・${esc(x.p)}（${x.f==='1'?'月1回':'月2回'}${x.msg?'・'+esc(x.msg):''}）</span>`+
+          return `<div class="miss-row"><span class="mr-name">・${esc(x.p)}（${FREQ[x.f].label}${x.msg?'・'+esc(x.msg):''}）</span>`+
             (x.some ? '' :
             `<button onclick="mergeInto(${k})" title="別の物件と同じものにまとめる">まとめる</button>`+
             `<button onclick="dropMissing(${k})" title="この登録を削除">×</button>`)+`</div>`;
@@ -1225,7 +1241,7 @@
       if(open) h += `<ul class="plist">${g.inc.map((i,pos)=>rowHTML(i, pos, g.inc.length, dupSet)).join('')}</ul>`;
     }
     const skip = [];
-    if(g.otherHalf.length) skip.push(roundHalf==='h1' ? `後半分に入る報告書 ${g.otherHalf.length}件（2回目${g.part?'':'・月1回の物件'}）`
+    if(g.otherHalf.length) skip.push(roundHalf==='h1' ? `後半分に入る報告書 ${g.otherHalf.length}件（2回目${g.part?'':'・月1回などの物件'}）`
       : g.guessed ? `前半分で送ったとみなした1回目の報告書 ${g.otherHalf.length}件（このPCに${m}月前半分を保存した記録がないため）`
       : `${m}月前半分で送った報告書 ${g.otherHalf.length}件`);
     if(g.otherMonth.length) skip.push(`${m}月以外の報告書 ${g.otherMonth.length}件`);
@@ -1278,7 +1294,7 @@
     const box = document.getElementById('absent');
     const loaded = new Set(items.filter(it=>!hasDate(it) || it.date.slice(0,6)===targetYM).map(it=>it.client));
     // 追加分の間は、まるごとの出し忘れも知らせない（遅れて届いた分だけを入れているため）
-    const list = (items.length && !addMode) ? clientList().filter(c=>!loaded.has(c) && (roundHalf==='h2' || clientStyle[c]==='half' || clientStyle[c]==='m1')) : [];
+    const list = (items.length && !addMode) ? clientList().filter(c=>!loaded.has(c) && Object.keys(propMap).some(p=>propMap[p]===c && isDue(lookupFreq(p), targetYM)) && (roundHalf==='h2' || clientStyle[c]==='half' || clientStyle[c]==='m1')) : [];
     if(!list.length){ box.style.display='none'; return; }
     box.style.display='block';
     box.innerHTML = `📋 今回の報告書が1件も入っていない取引先があります（出し忘れ？）<br>`+
@@ -1681,7 +1697,7 @@
         return `
         <div class="mg-row">
           <span class="mg-pname">${esc(o.p)}</span>
-          <span class="mg-fbadge${f==='1'?' q':''}">${f==='1'?'月1回':'月2回'}</span>
+          <span class="mg-fbadge${f!=='2'?' q':''}">${FREQ[f].label}</span>
           <button onclick="editMapping(${o.idx})" title="物件名・取引先・頻度を変更">✎</button>
           <button class="rm" onclick="delMapping(${o.idx})" title="削除">×</button>
         </div>`+(aliasOf[o.p]||[]).map(k=>{
